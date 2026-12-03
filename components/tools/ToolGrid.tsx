@@ -76,6 +76,12 @@ const toolIcons: Record<string, React.ReactNode> = {
       <path d="M12 16h.01" />
     </svg>
   ),
+  "dns-speed-test": (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+      <path d="m12 14 4-4" />
+      <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+    </svg>
+  ),
 };
 
 export default function ToolGrid({

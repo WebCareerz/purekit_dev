@@ -47,6 +47,11 @@ PureKit is different: **every tool runs 100% client-side** using browser APIs. Y
 |------|-------------|
 | [Gemini Watermark Remover](https://www.purekit.dev/gemini-watermark-remover/) | Remove watermarks from Gemini AI images |
 
+### Network Tools
+| Tool | Description |
+|------|-------------|
+| [DNS Speed Test](https://www.purekit.dev/dns-speed-test/) | Benchmark public DNS servers directly from your browser via DoH |
+
 ## Tech Stack
 
 - **Framework**: [Next.js](https://nextjs.org/) (Static Export)

@@ -32,6 +32,10 @@ export const categories: CategoryDefinition[] = [
     key: "imageTools",
     tools: ["gemini-watermark-remover"],
   },
+  {
+    key: "networkTools",
+    tools: ["dns-speed-test"],
+  },
 ];
 
 export const tools: Record<string, ToolDefinition> = {
@@ -83,15 +87,41 @@ export const tools: Record<string, ToolDefinition> = {
     slug: "php-version-checker",
     categoryKey: "textTools",
     icon: "FileCode2",
-    relatedSlugs: ["php2shell-checker", "jwt-decoder", "json-diff"],
+    relatedSlugs: ["php2shell-checker", "dns-speed-test", "jwt-decoder"],
     searchTerms: ["php", "version", "checker", "website", "eol", "end of life", "supported", "compatibility", "minimum", "upgrade", "php 8", "php 7"],
   },
   "php2shell-checker": {
     slug: "php2shell-checker",
     categoryKey: "textTools",
     icon: "ShieldAlert",
-    relatedSlugs: ["php-version-checker", "jwt-decoder", "uuid-generator"],
+    relatedSlugs: ["php-version-checker", "dns-speed-test", "jwt-decoder"],
     searchTerms: ["php2shell", "php", "vulnerability", "cve-2026-109618", "cve-2026-109619", "rce", "security", "patch", "exploit", "checker"],
+  },
+  "dns-speed-test": {
+    slug: "dns-speed-test",
+    categoryKey: "networkTools",
+    icon: "Gauge",
+    relatedSlugs: ["php-version-checker", "php2shell-checker", "jwt-decoder"],
+    searchTerms: [
+      "dns",
+      "dns speed test",
+      "dns benchmark",
+      "dns latency",
+      "fastest dns",
+      "dns server",
+      "doh",
+      "dns over https",
+      "cloudflare",
+      "1.1.1.1",
+      "8.8.8.8",
+      "google dns",
+      "quad9",
+      "opendns",
+      "adguard",
+      "ping",
+      "resolver",
+      "network",
+    ],
   },
 };
 

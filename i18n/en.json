@@ -12,7 +12,8 @@
       "encodersDecoders": "Encoders & Decoders",
       "generators": "Generators",
       "textTools": "Text Tools",
-      "imageTools": "Image Tools"
+      "imageTools": "Image Tools",
+      "networkTools": "Network Tools"
     }
   },
   "common": {
@@ -1066,6 +1067,188 @@
       "siteErrorUnavailable": "The website check isn't available right now. You can still check a version number.",
       "siteBlocked": "{host} blocked the check (HTTP {status})",
       "siteBlockedDetail": "Its security protection, such as a bot challenge or firewall, stopped our request, so we couldn't see its response headers. This doesn't tell you whether the site is affected. Find the version on the server with php -v, in your hosting control panel, or in WordPress under Tools → Site Health → Info → Server, then enter it here."
+    },
+    "dns-speed-test": {
+      "name": "DNS Speed Test",
+      "shortDescription": "Benchmark public DNS servers directly from your browser to find the fastest DNS resolver for your location and network.",
+      "metaTitle": "DNS Speed Test - Find the Fastest DNS Server Online | PureKit",
+      "metaDescription": "Free online DNS speed test. Benchmark Cloudflare (1.1.1.1), Google (8.8.8.8), Quad9 (9.9.9.9), OpenDNS, AdGuard, Control D, NextDNS and Mullvad from your browser. Compare median latency, jitter and reliability.",
+      "keywords": [
+        "dns speed test",
+        "dns speed test online",
+        "dns benchmark",
+        "fastest dns server",
+        "dns latency test",
+        "test dns speed",
+        "public dns speed test",
+        "doh speed test",
+        "cloudflare vs google dns speed",
+        "dns response time test"
+      ],
+      "processingBadge": "100% Browser-Based • Direct DoH Queries",
+      "startTest": "Run DNS Speed Test",
+      "runAgain": "Run Test Again",
+      "stopTest": "Stop Test",
+      "modeLabel": "Mode",
+      "modePopular": "Popular",
+      "modeUncached": "Uncached",
+      "modeCustom": "Custom",
+      "queriesLabel": "Queries",
+      "recordTypeLabel": "Record",
+      "serversButton": "Servers ({selected}/{total})",
+      "customDomainsLabel": "Custom domains to benchmark (comma, space or newline separated)",
+      "customDomainsCount": "{count} valid domain(s)",
+      "customDomainsPlaceholder": "example.com, github.com, api.stripe.com",
+      "presetsLabel": "Quick select:",
+      "presetRecommended": "Recommended",
+      "presetAll": "Select all",
+      "presetPrivacy": "Privacy & no-logs",
+      "presetSecurity": "Malware & ad block",
+      "presetCors": "CORS verified only",
+      "addCustomDohTitle": "Add custom DNS-over-HTTPS (DoH) server",
+      "customDohNamePlaceholder": "Label (e.g. My NextDNS)",
+      "customDohUrlPlaceholder": "https://dns.example.com/dns-query",
+      "customDohInvalid": "Enter a valid HTTPS DoH endpoint URL (for example https://dns.nextdns.io/your-id).",
+      "customLabel": "Custom",
+      "addServer": "Add",
+      "errorNoServers": "Select at least one DNS server to run the benchmark.",
+      "errorNoCustomDomains": "Enter at least one valid domain name (for example example.com) in Custom mode.",
+      "testingServer": "Testing {server}…",
+      "preparingTest": "Preparing DNS benchmark…",
+      "fastestSoFar": "Fastest DNS server so far",
+      "fastestServer": "Fastest DNS server for your network",
+      "fasterThanRunnerUp": "{pct}% lower median latency than {runnerUp} ({ms} ms)",
+      "ipv4Primary": "Primary IPv4",
+      "ipv4Secondary": "Secondary IPv4",
+      "resultsSummary": "Benchmarked {tested} of {total} DNS servers ({queries} queries per server)",
+      "readySummary": "{count} DNS servers selected · {queries} queries per server. Click Run DNS Speed Test to start.",
+      "copyResults": "Copy Summary",
+      "exportCsv": "Export CSV",
+      "colRank": "#",
+      "colServer": "DNS Server",
+      "colMedian": "Median",
+      "colMin": "Min",
+      "colAvg": "Avg",
+      "colMax": "Max",
+      "colJitter": "Jitter",
+      "colReliability": "Success",
+      "details": "Details",
+      "timingOnly": "Timing only",
+      "noCorsHint": "This provider omits browser CORS headers, so latency is measured via direct no-cors DoH requests without reading the DNS payload.",
+      "statusWarming": "Warming up…",
+      "statusTesting": "Querying…",
+      "statusTimeout": "Timed out",
+      "statusUnreachable": "Unreachable",
+      "statusStopped": "Stopped",
+      "statusQueued": "Queued",
+      "statusReady": "Ready",
+      "warmupLabel": "Cold warm-up: {ms} ms",
+      "detailDomain": "Domain",
+      "detailLatency": "Latency",
+      "detailStatus": "Status",
+      "detailAnswer": "Resolved answer",
+      "opaqueAnswerNote": "Hidden by browser CORS policy (latency still measured)",
+      "tierFast": "Very Fast",
+      "tierGood": "Good",
+      "tierFair": "Moderate",
+      "tierSlow": "Slow",
+      "tagUnfiltered": "Unfiltered",
+      "tagPrivacy": "Privacy",
+      "tagMalware": "Malware Block",
+      "tagAdblock": "Ad Block",
+      "tagDnssec": "DNSSEC",
+      "tagNoLogs": "No-Logs",
+      "tagEu": "EU",
+      "tagApac": "APAC",
+      "methodologyNote": "Each server runs one discarded warm-up query to establish a TLS/HTTP/2 connection, then sequential DNS-over-HTTPS (DoH) queries with browser caching disabled so results reflect real network RTT and lookup time.",
+      "privacyNote": "All DNS queries go directly from your browser to each selected public DNS resolver. PureKit servers never proxy, see or log your test results or custom domains.",
+      "features": {
+        "title": "Key Features",
+        "items": [
+          "Test 15 major public DNS servers including Cloudflare (1.1.1.1), Google (8.8.8.8), Quad9 (9.9.9.9), Cisco OpenDNS, AdGuard, Control D, NextDNS, Mullvad, CleanBrowsing, DNS.SB and DNS4EU",
+          "Measures median, average, minimum, maximum latency, jitter and query reliability directly from your real location and ISP",
+          "Automatic HTTP/2 warm-up pass per resolver so TCP/TLS handshake overhead doesn't skew steady-state lookup latency",
+          "Three benchmark modes: Popular domains (cached speed), Uncached random subdomains (recursive lookup speed), and Custom domains",
+          "Supports both IPv4 (A) and IPv6 (AAAA) DNS record benchmarks",
+          "Add any custom DNS-over-HTTPS (DoH) endpoint — including personal NextDNS or Control D profiles",
+          "Click any server row to inspect per-domain query latencies, cold warm-up time and verified DNS answers",
+          "Copy primary/secondary IPv4, IPv6 and DoH addresses with one click, or export results as Markdown or CSV"
+        ]
+      },
+      "howToUse": {
+        "title": "How to Run a DNS Speed Test",
+        "steps": [
+          "Keep the default 10 recommended public DNS servers selected, or click Servers to pick regional, ad-blocking or custom DoH resolvers.",
+          "Choose a test mode: Popular measures everyday cached lookups, Uncached queries unique random subdomains to test recursive resolution, and Custom benchmarks your own domains.",
+          "Click Run DNS Speed Test. Each resolver warms up its connection first, then runs sequential queries one server at a time to avoid local network congestion.",
+          "Review the ranked leaderboard by median latency, jitter and reliability. Click any row to inspect individual domain timings and resolved IPs.",
+          "Copy the fastest server's IPv4, IPv6 or DoH address from the top recommendation card and apply it in your OS, browser or router settings."
+        ]
+      },
+      "understanding": {
+        "title": "Understanding DNS Speed Tests and Latency",
+        "intro": "Every website, API call and app starts with a Domain Name System (DNS) lookup that translates a hostname like example.com into an IP address. Even on a gigabit fiber connection, a slow DNS resolver adds noticeable delay before pages begin loading. Running a DNS speed test from your own network shows which resolver responds fastest from your exact ISP and city.",
+        "sections": [
+          {
+            "heading": "Why Your Location and ISP Decide the Fastest DNS",
+            "content": "Global rankings rarely match what is fastest on your own connection. Public DNS providers use anycast routing to send your queries to the nearest point of presence (PoP), but routing depends on your ISP's peering agreements. Cloudflare (1.1.1.1) might answer in 8 ms on one fiber provider while Google (8.8.8.8) or Quad9 (9.9.9.9) wins on another network a few miles away. Always benchmark from the network you actually use."
+          },
+          {
+            "heading": "Median Latency vs. Average, Min and Jitter",
+            "content": "Median latency (the 50th percentile) is the most reliable number for ranking DNS servers because a single network hiccup won't distort it the way it distorts an average. Minimum latency shows the best-case round-trip time to the resolver's closest edge server. Jitter measures how much latency jumps from one query to the next — lower jitter means steadier browsing and gaming performance."
+          },
+          {
+            "heading": "Popular (Cached) vs. Uncached DNS Lookups",
+            "content": "When you visit high-traffic sites like google.com or github.com, major DNS resolvers almost always have the answer cached in memory, so lookup time is mostly the network round-trip between you and the resolver. Uncached lookups — tested here using unique random subdomains — force the resolver to contact authoritative nameservers across the internet. Testing both modes reveals whether a resolver is merely close to you or also has fast upstream recursion."
+          },
+          {
+            "heading": "How Browser-Based DNS Speed Testing Works",
+            "content": "Web browsers cannot open raw UDP port 53 sockets, so this tool sends standard RFC 8484 DNS-over-HTTPS (DoH) queries directly from your browser. Because the first HTTPS request to any server pays a one-time TCP and TLS handshake penalty, our benchmark sends one discarded warm-up query per server before measuring steady-state queries over the reused HTTP/2 connection. Most public resolvers serve UDP, DoT and DoH from the same anycast locations, so relative DoH rankings closely mirror system DNS speed."
+          },
+          {
+            "heading": "Comparing Public DNS Providers Beyond Speed",
+            "content": "Speed isn't the only factor when picking a DNS server. Cloudflare (1.1.1.1) and Google (8.8.8.8) are unfiltered and widely peered for low latency. Quad9 (9.9.9.9) and CleanBrowsing block known malware and phishing domains out of the box. AdGuard DNS (94.140.14.14) and Control D (76.76.2.2) add ad and tracker blocking. Mullvad DNS, Quad9, Control D and DNS.SB emphasize strict no-logging policies. If two resolvers are within 5–10 ms of each other, you won't feel the difference — pick the one whose privacy and filtering match your needs."
+          },
+          {
+            "heading": "How to Change Your DNS Server",
+            "content": "Once you find your fastest DNS server, copy its Primary and Secondary IPv4 addresses (or DoH URL). On Windows 11, open Settings → Network & internet → Wi-Fi or Ethernet → Hardware properties → DNS server assignment → Edit (Manual). On macOS, open System Settings → Network → select your connection → Details → DNS. On iOS and Android, you can set Private DNS (DoT) or per-network DNS in Wi-Fi settings. For whole-home coverage, enter the IPv4/IPv6 addresses in your router's WAN or DHCP DNS settings, or configure the DoH URL directly inside Chrome, Firefox, Edge or Brave under Secure DNS settings."
+          }
+        ]
+      },
+      "faq": [
+        {
+          "question": "What is a good DNS response time?",
+          "answer": "Under 30 ms median latency is very fast and typical on fiber or cable connections with good ISP peering. Between 30 ms and 75 ms is good for everyday browsing. Above 100–150 ms is noticeably sluggish, especially on pages that load assets from dozens of different domains."
+        },
+        {
+          "question": "Which DNS server is the fastest overall?",
+          "answer": "There is no single fastest DNS server for everyone. Cloudflare (1.1.1.1), Google Public DNS (8.8.8.8), Quad9 (9.9.9.9), Cisco OpenDNS and Control D frequently trade first place depending on your city, country and ISP peering. Running a live DNS speed test from your own network is the only reliable way to know."
+        },
+        {
+          "question": "Does a faster DNS server increase my download speed or gaming ping?",
+          "answer": "Changing DNS won't increase your raw bandwidth (Mbps) or lower in-game ping once you're connected to a game server. However, faster DNS reduces the initial pause when opening websites, loading multi-domain pages or connecting to new services, making everyday browsing feel snappier."
+        },
+        {
+          "question": "Why does this tool test DNS-over-HTTPS (DoH) instead of UDP port 53?",
+          "answer": "For security reasons, web browsers do not allow JavaScript to send raw UDP port 53 packets. Using RFC 8484 DNS-over-HTTPS over a warmed-up HTTP/2 connection lets the benchmark run directly in your browser with zero software installation while still measuring real round-trip time to each provider's nearest anycast edge."
+        },
+        {
+          "question": "Why do some resolvers say \"Timing only\" in the results?",
+          "answer": "Providers such as OpenDNS, AdGuard, NextDNS and Mullvad answer standard browser DoH requests properly, but do not include an Access-Control-Allow-Origin header. Browsers let us time those requests accurately using no-cors mode, while keeping the response payload opaque. CORS-enabled providers like Cloudflare, Google, Quad9 and Control D also show verified DNS status codes and resolved IP addresses."
+        },
+        {
+          "question": "Why can't a browser tool benchmark my current ISP DNS server automatically?",
+          "answer": "Browsers intentionally hide your operating system's configured DNS server IP to protect privacy and prevent local network fingerprinting, and most ISP resolvers don't expose a public DoH endpoint. If your ISP or router supports a custom DoH URL, you can add it under Servers → Add custom DoH server."
+        },
+        {
+          "question": "Should I run the test on Wi-Fi or Ethernet, and with VPN off?",
+          "answer": "Test on the setup you normally use. If you want to pick a DNS server for your router or everyday browsing, temporarily disconnect any VPN (which routes queries through the VPN exit node instead of your ISP) and run 10 or 20 queries for steadier median and jitter readings."
+        },
+        {
+          "question": "Does PureKit log my DNS speed test results or custom domains?",
+          "answer": "No. Every query is sent directly from your browser to the public DNS servers you select. PureKit's servers are never involved in the benchmark and never receive your results, IP address or custom domain list."
+        }
+      ]
     }
   }
 }
