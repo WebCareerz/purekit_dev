@@ -3,7 +3,9 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Languages } from "lucide-react";
 import { categories } from "@/lib/tools";
+import { setDnsLanguage, useDnsLanguage } from "@/lib/dns-language";
 import { localeNames, localePath, type Locale } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,10 +16,30 @@ interface HeaderProps {
   t: Record<string, unknown>;
 }
 
+function DnsLanguageSwitch() {
+  const target = useDnsLanguage() === "ar" ? "en" : "ar";
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      className="h-10 rounded-full text-xs sm:h-8"
+      lang={target}
+      onClick={() => setDnsLanguage(target)}
+    >
+      <Languages aria-hidden />
+      {target === "en" ? "English" : "العربية"}
+    </Button>
+  );
+}
+
 export default function Header({ lang, t }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const pathname = usePathname();
+  const isDnsPage = pathname === "/dns-speed-test/" || pathname === "/dns-speed-test";
+  // Leave room for the language switch on tablets.
+  const mobileMenuClass = isDnsPage ? "lg:hidden" : "md:hidden";
   const nav = t.nav as Record<string, unknown>;
   const navCategories = nav.categories as Record<string, string>;
   const toolsT = t.tools as Record<string, Record<string, string>>;
@@ -78,7 +100,10 @@ export default function Header({ lang, t }: HeaderProps) {
           </Link>
 
           {/* Desktop Nav — 3 primary categories + More */}
-          <nav className="hidden md:flex items-center gap-0.5" ref={navRef}>
+          <nav
+            className={`hidden ${isDnsPage ? "lg:flex" : "md:flex"} items-center gap-0.5`}
+            ref={navRef}
+          >
             {primaryCategories.map((category) => {
               const isOpen = openDropdown === category.key;
               const isActive = isCategoryActive(category);
@@ -208,18 +233,19 @@ export default function Header({ lang, t }: HeaderProps) {
               noResults={home.noResults}
             />
 
-            <Badge
-              variant="secondary"
-              className="text-xs hidden sm:inline-flex"
-            >
-              {localeNames[lang]}
-            </Badge>
+            {isDnsPage ? (
+              <DnsLanguageSwitch />
+            ) : (
+              <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
+                {localeNames[lang]}
+              </Badge>
+            )}
 
             {/* Mobile menu button */}
             <Button
               variant="ghost"
               size="icon"
-              className="md:hidden"
+              className={mobileMenuClass}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
             >
@@ -251,7 +277,7 @@ export default function Header({ lang, t }: HeaderProps) {
 
       {/* Mobile / Tablet menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-border bg-background max-h-[70vh] overflow-y-auto">
+        <div className={`${mobileMenuClass} border-t border-border bg-background max-h-[70vh] overflow-y-auto`}>
           <div className="px-4 py-3 space-y-3">
             <Link
               href={localePath(lang, "/")}

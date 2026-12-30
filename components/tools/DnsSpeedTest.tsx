@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Globe,
-  Languages,
   Play,
   Plus,
   RotateCcw,
@@ -20,6 +19,7 @@ import ToolPageLayout from "./ToolPageLayout";
 import DnsResults, { fill, type DnsLabels, type DnsRun } from "./DnsResults";
 import arabic from "@/i18n/dns/ar.json";
 import { trackEvent } from "@/lib/analytics";
+import { useDnsLanguage, type DnsLanguage } from "@/lib/dns-language";
 import {
   DNS_PROVIDERS,
   benchmarkResolver,
@@ -34,73 +34,24 @@ import {
 } from "@/lib/dns-speed-test";
 
 const QUERY_COUNT_OPTIONS = [5, 10, 20] as const;
-const LANGUAGE_KEY = "purekit.dns.language";
-type Language = "en" | "ar";
-
-function preferredLanguage(): Language {
-  try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (saved === "ar" || saved === "en") return saved;
-  } catch {
-    /* Storage may be disabled. */
-  }
-  return /^ar(-|$)/i.test(navigator.language) ? "ar" : "en";
-}
-
-function subscribeLanguage(update: () => void) {
-  window.addEventListener("languagechange", update);
-  return () => window.removeEventListener("languagechange", update);
-}
 
 // Keep the canonical URL and English static export. The language control
 // switches the entire tool in place, including an active test and its results.
 export default function DnsSpeedTest({ t }: { t: typeof import("@/i18n/en.json") }) {
-  const preferred = useSyncExternalStore(
-    subscribeLanguage,
-    preferredLanguage,
-    (): Language => "en"
-  );
-  const [override, setOverride] = useState<Language>();
-  const language = override ?? preferred;
+  const language = useDnsLanguage();
   const ar = language === "ar";
   const dict = ar ? arabic : t;
-  const other = ar ? "en" : "ar";
-
-  function toggleLanguage() {
-    setOverride(other);
-    try {
-      localStorage.setItem(LANGUAGE_KEY, other);
-    } catch {
-      /* Keep the in-memory choice. */
-    }
-  }
 
   return (
     <div dir={ar ? "rtl" : "ltr"} lang={language}>
-      <ToolPageLayout
-        lang="en"
-        toolSlug="dns-speed-test"
-        t={dict}
-        headerAction={
-          <Button
-            type="button"
-            variant="outline"
-            lang={other}
-            onClick={toggleLanguage}
-            className="min-h-10"
-          >
-            <Languages aria-hidden />
-            {ar ? "English" : "العربية"}
-          </Button>
-        }
-      >
+      <ToolPageLayout lang="en" toolSlug="dns-speed-test" t={dict}>
         <Benchmark toolT={dict.tools["dns-speed-test"]} language={language} />
       </ToolPageLayout>
     </div>
   );
 }
 
-function Benchmark({ toolT, language }: { toolT: DnsLabels; language: Language }) {
+function Benchmark({ toolT, language }: { toolT: DnsLabels; language: DnsLanguage }) {
   const [customProviders, setCustomProviders] = useState<DnsProvider[]>([]);
   const allProviders = useMemo(() => [...DNS_PROVIDERS, ...customProviders], [customProviders]);
 

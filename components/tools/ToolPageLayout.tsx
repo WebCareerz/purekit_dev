@@ -9,7 +9,6 @@ interface ToolPageLayoutProps {
   lang: Locale;
   toolSlug: string;
   t: Record<string, unknown>;
-  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -17,7 +16,6 @@ export default function ToolPageLayout({
   lang,
   toolSlug,
   t,
-  headerAction,
   children,
 }: ToolPageLayoutProps) {
   const toolsT = t.tools as Record<string, Record<string, unknown>>;
@@ -60,12 +58,9 @@ export default function ToolPageLayout({
 
       {/* Header */}
       <div className="mb-6 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            {name}
-          </h1>
-          {headerAction}
-        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          {name}
+        </h1>
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-muted-foreground">{shortDescription}</p>
           <Badge variant="outline" className="text-xs shrink-0">
