@@ -1,6 +1,5 @@
 import { defaultLocale, getDictionary } from "@/lib/i18n";
 import { generateSEO } from "@/lib/seo";
-import ToolPageLayout from "@/components/tools/ToolPageLayout";
 import DnsSpeedTest from "@/components/tools/DnsSpeedTest";
 
 const lang = defaultLocale;
@@ -23,9 +22,5 @@ export async function generateMetadata() {
 export default async function DnsSpeedTestPage() {
   const t = await getDictionary(lang);
 
-  return (
-    <ToolPageLayout lang={lang} toolSlug="dns-speed-test" t={t}>
-      <DnsSpeedTest t={t} />
-    </ToolPageLayout>
-  );
+  return <DnsSpeedTest t={t} />;
 }

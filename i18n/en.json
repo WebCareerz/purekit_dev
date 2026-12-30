@@ -47,9 +47,9 @@
   },
   "footer": {
     "privacyTitle": "Your Privacy, Protected",
-    "privacyText": "All tools on PureKit run entirely in your browser. No data is ever sent to any server. We don't track, store, or process your data.",
+    "privacyText": "Files and text are processed in your browser. Website checks and DNS tests make network requests when you run them.",
     "howItWorks": "How It Works",
-    "howItWorksText": "PureKit uses modern browser technology to process everything on your device. Your data never touches the internet.",
+    "howItWorksText": "PureKit uses your browser for local processing. The privacy policy explains what network tools send and where.",
     "linksTitle": "Legal",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
@@ -59,18 +59,22 @@
   },
   "privacy": {
     "metaTitle": "Privacy Policy | PureKit",
-    "metaDescription": "PureKit's privacy policy. Tools run entirely in your browser; the only exception is the website check, which sends the address you enter to our server and never stores it.",
+    "metaDescription": "Learn how PureKit handles local processing, website checks, DNS tests and aggregate analytics.",
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: October 2026",
+    "lastUpdated": "Last updated: December 2026",
     "intro": "PureKit is built with a privacy-first approach. This policy explains how we handle your data — or more accurately, how we don't.",
     "sections": [
       {
-        "heading": "No Data Collection",
-        "content": "PureKit tools run in your browser using client-side JavaScript. Your text, files, images and any other input are processed on your device and are never sent to any server. We do not collect, store or have access to the data you process with our tools. The one exception is the website check described below, which needs the website address you enter."
+        "heading": "Processing on your device",
+        "content": "Most tools process your input entirely in the browser. Website checks and DNS tests make the network requests described below."
       },
       {
         "heading": "Website Checks",
         "content": "The PHP Version Checker and PHP2Shell Checker can check a website by its address. Browsers can't read another site's response headers, so when you use this feature, the address you enter is sent to a PureKit function running on Cloudflare. It requests that site's homepage (and, for WordPress sites, the public /wp-json/ address) and returns what the response headers show (such as X-Powered-By) and signs that the site runs PHP. We don't store the address or the result. Each check is counted in our Plausible analytics with only its outcome (version found, hidden, blocked or error), the PHP branch found (such as 8.3), the PHP2Shell verdict, whether the version came from the homepage or /wp-json/, and which tool was used. The address and anything else that identifies the checked site are never sent to analytics. Cloudflare's standard request logs apply, as described under Hosting & CDN."
+      },
+      {
+        "heading": "DNS Speed Test",
+        "content": "Your browser sends queries, including any custom domains you specify, directly to the selected DNS providers. These providers can see your IP address and queries. PureKit counts starts, completions, stops and successful copies in Plausible, with categories such as language, mode, record type, query count, whether a recommendation or Android hostname was available, and the kind of value copied. We do not send the domain names, provider addresses, response data, timings or copied text to analytics. If you choose a language, the browser saves that preference on your device."
       },
       {
         "heading": "Privacy-Friendly Analytics",
@@ -90,7 +94,7 @@
       },
       {
         "heading": "Third-Party Services",
-        "content": "PureKit does not integrate with any third-party services that process your data. Tool functionality runs in your browser, except the website check, which runs on Cloudflare as described above. No external APIs are called with your data."
+        "content": "The DNS Speed Test connects to the DNS services you choose. Their own privacy policies apply. Website checks run on Cloudflare as described above."
       },
       {
         "heading": "Open Source",
@@ -1070,7 +1074,7 @@
     },
     "dns-speed-test": {
       "name": "DNS Speed Test",
-      "shortDescription": "Benchmark public DNS servers directly from your browser to find the fastest DNS resolver for your location and network.",
+      "shortDescription": "Compare DNS servers on your network and copy the settings for your device.",
       "metaTitle": "DNS Speed Test - Find the Fastest DNS Server Online | PureKit",
       "metaDescription": "Free online DNS speed test. Benchmark Cloudflare (1.1.1.1), Google (8.8.8.8), Quad9 (9.9.9.9), OpenDNS, AdGuard, Control D, NextDNS and Mullvad from your browser. Compare median latency, jitter and reliability.",
       "keywords": [
@@ -1085,7 +1089,7 @@
         "cloudflare vs google dns speed",
         "dns response time test"
       ],
-      "processingBadge": "100% Browser-Based • Direct DoH Queries",
+      "processingBadge": "Browser test · DNS over HTTPS",
       "startTest": "Run DNS Speed Test",
       "runAgain": "Run Test Again",
       "stopTest": "Stop Test",
@@ -1099,7 +1103,7 @@
       "customDomainsLabel": "Custom domains to benchmark (comma, space or newline separated)",
       "customDomainsCount": "{count} valid domain(s)",
       "customDomainsPlaceholder": "example.com, github.com, api.stripe.com",
-      "presetsLabel": "Quick select:",
+      "presetsLabel": "Quick select",
       "presetRecommended": "Recommended",
       "presetAll": "Select all",
       "presetPrivacy": "Privacy & no-logs",
@@ -1115,13 +1119,11 @@
       "errorNoCustomDomains": "Enter at least one valid domain name (for example example.com) in Custom mode.",
       "testingServer": "Testing {server}…",
       "preparingTest": "Preparing DNS benchmark…",
-      "fastestSoFar": "Fastest DNS server so far",
-      "fastestServer": "Fastest DNS server for your network",
-      "fasterThanRunnerUp": "{pct}% lower median latency than {runnerUp} ({ms} ms)",
+      "fastestServer": "Fastest verified DNS",
       "ipv4Primary": "Primary IPv4",
       "ipv4Secondary": "Secondary IPv4",
-      "resultsSummary": "Benchmarked {tested} of {total} DNS servers ({queries} queries per server)",
-      "readySummary": "{count} DNS servers selected · {queries} queries per server. Click Run DNS Speed Test to start.",
+      "resultsSummary": "{tested} of {total} servers tested · {queries} queries each",
+      "readySummary": "{count} servers · {queries} queries each",
       "copyResults": "Copy Summary",
       "exportCsv": "Export CSV",
       "colRank": "#",
@@ -1134,7 +1136,7 @@
       "colReliability": "Success",
       "details": "Details",
       "timingOnly": "Timing only",
-      "noCorsHint": "This provider omits browser CORS headers, so latency is measured via direct no-cors DoH requests without reading the DNS payload.",
+      "noCorsHint": "Only request time is visible. The browser cannot verify the DNS reply, so this server is excluded from recommendations.",
       "statusWarming": "Warming up…",
       "statusTesting": "Querying…",
       "statusTimeout": "Timed out",
@@ -1147,21 +1149,8 @@
       "detailLatency": "Latency",
       "detailStatus": "Status",
       "detailAnswer": "Resolved answer",
-      "opaqueAnswerNote": "Hidden by browser CORS policy (latency still measured)",
-      "tierFast": "Very Fast",
-      "tierGood": "Good",
-      "tierFair": "Moderate",
-      "tierSlow": "Slow",
-      "tagUnfiltered": "Unfiltered",
-      "tagPrivacy": "Privacy",
-      "tagMalware": "Malware Block",
-      "tagAdblock": "Ad Block",
-      "tagDnssec": "DNSSEC",
-      "tagNoLogs": "No-Logs",
-      "tagEu": "EU",
-      "tagApac": "APAC",
-      "methodologyNote": "Each server runs one discarded warm-up query to establish a TLS/HTTP/2 connection, then sequential DNS-over-HTTPS (DoH) queries with browser caching disabled so results reflect real network RTT and lookup time.",
-      "privacyNote": "All DNS queries go directly from your browser to each selected public DNS resolver. PureKit servers never proxy, see or log your test results or custom domains.",
+      "methodologyNote": "One warm-up request is discarded per server. We compare the remaining DNS-over-HTTPS queries by median time to reduce the effect of occasional delays. Android Private DNS may perform differently.",
+      "privacyNote": "Queries go directly to the selected resolvers. We count test and copy actions without collecting domain names, server addresses, timings or clipboard contents.",
       "features": {
         "title": "Key Features",
         "items": [
@@ -1172,7 +1161,7 @@
           "Supports both IPv4 (A) and IPv6 (AAAA) DNS record benchmarks",
           "Add any custom DNS-over-HTTPS (DoH) endpoint — including personal NextDNS or Control D profiles",
           "Click any server row to inspect per-domain query latencies, cold warm-up time and verified DNS answers",
-          "Copy primary/secondary IPv4, IPv6 and DoH addresses with one click, or export results as Markdown or CSV"
+          "Copy an Android Private DNS hostname when available, copy IP or DoH addresses, or export results as Markdown or CSV"
         ]
       },
       "howToUse": {
@@ -1181,8 +1170,8 @@
           "Keep the default 10 recommended public DNS servers selected, or click Servers to pick regional, ad-blocking or custom DoH resolvers.",
           "Choose a test mode: Popular measures everyday cached lookups, Uncached queries unique random subdomains to test recursive resolution, and Custom benchmarks your own domains.",
           "Click Run DNS Speed Test. Each resolver warms up its connection first, then runs sequential queries one server at a time to avoid local network congestion.",
-          "Review the ranked leaderboard by median latency, jitter and reliability. Click any row to inspect individual domain timings and resolved IPs.",
-          "Copy the fastest server's IPv4, IPv6 or DoH address from the top recommendation card and apply it in your OS, browser or router settings."
+          "Compare verified servers by median latency and success rate. Expand a row to see individual queries. Servers marked “Timing only” are shown without a rank.",
+          "On Android, copy the Private DNS hostname and follow the setup instructions. For a router or browser, use the IP or DoH address required by its settings."
         ]
       },
       "understanding": {
@@ -1203,7 +1192,7 @@
           },
           {
             "heading": "How Browser-Based DNS Speed Testing Works",
-            "content": "Web browsers cannot open raw UDP port 53 sockets, so this tool sends standard RFC 8484 DNS-over-HTTPS (DoH) queries directly from your browser. Because the first HTTPS request to any server pays a one-time TCP and TLS handshake penalty, our benchmark sends one discarded warm-up query per server before measuring steady-state queries over the reused HTTP/2 connection. Most public resolvers serve UDP, DoT and DoH from the same anycast locations, so relative DoH rankings closely mirror system DNS speed."
+            "content": "The browser sends DNS-over-HTTPS requests directly to each selected service. The first request warms up the connection. The remaining requests measure lookup time on this network. DNS over TLS and system DNS can use different routes, so their timings may differ."
           },
           {
             "heading": "Comparing Public DNS Providers Beyond Speed",
@@ -1211,7 +1200,7 @@
           },
           {
             "heading": "How to Change Your DNS Server",
-            "content": "Once you find your fastest DNS server, copy its Primary and Secondary IPv4 addresses (or DoH URL). On Windows 11, open Settings → Network & internet → Wi-Fi or Ethernet → Hardware properties → DNS server assignment → Edit (Manual). On macOS, open System Settings → Network → select your connection → Details → DNS. On iOS and Android, you can set Private DNS (DoT) or per-network DNS in Wi-Fi settings. For whole-home coverage, enter the IPv4/IPv6 addresses in your router's WAN or DHCP DNS settings, or configure the DoH URL directly inside Chrome, Firefox, Edge or Brave under Secure DNS settings."
+            "content": "On Android 9 or later, search Settings for Private DNS and select Private DNS provider hostname. Paste the hostname and save. Choose Automatic to undo the change. Use the IP addresses for manual Wi-Fi or router settings and the full DoH URL for compatible browsers."
           }
         ]
       },
@@ -1234,7 +1223,7 @@
         },
         {
           "question": "Why do some resolvers say \"Timing only\" in the results?",
-          "answer": "Providers such as OpenDNS, AdGuard, NextDNS and Mullvad answer standard browser DoH requests properly, but do not include an Access-Control-Allow-Origin header. Browsers let us time those requests accurately using no-cors mode, while keeping the response payload opaque. CORS-enabled providers like Cloudflare, Google, Quad9 and Control D also show verified DNS status codes and resolved IP addresses."
+          "answer": "Only request time is visible. The browser cannot verify the DNS reply, so this server is excluded from recommendations."
         },
         {
           "question": "Why can't a browser tool benchmark my current ISP DNS server automatically?",
@@ -1246,9 +1235,43 @@
         },
         {
           "question": "Does PureKit log my DNS speed test results or custom domains?",
-          "answer": "No. Every query is sent directly from your browser to the public DNS servers you select. PureKit's servers are never involved in the benchmark and never receive your results, IP address or custom domain list."
+          "answer": "Queries go directly to the selected resolvers. We count test and copy actions without collecting domain names, server addresses, timings or clipboard contents."
         }
-      ]
+      ],
+      "options": "Options",
+      "copied": "Copied",
+      "remove": "Remove",
+      "partial": "Test stopped · Partial results",
+      "interrupted": "Test interrupted · Partial results",
+      "retry": "Run a full test for a recommendation.",
+      "none": "No reliable recommendation",
+      "noneHint": "Try again on a stable network with more servers selected.",
+      "criteria": "Ranked by median time. Only verified servers with at least {min}% successful queries qualify.",
+      "remaining": "About {seconds} s left",
+      "estimating": "Estimating time remaining…",
+      "notTested": "Not tested",
+      "insufficient": "Low success rate",
+      "android": "Android Private DNS",
+      "copyHost": "Copy hostname",
+      "androidHelp": "How to set up Android",
+      "androidSteps": [
+        "On Android 9 or later, open Settings and search for Private DNS.",
+        "Select Private DNS provider hostname. Paste only the hostname shown here and save.",
+        "If the connection fails, return to Private DNS and choose Automatic."
+      ],
+      "noHostname": "No confirmed Android hostname is available for this server. Check the provider’s setup guide.",
+      "copyError": "Copy failed. Select the text below and copy it manually.",
+      "timingCount": "Timed requests",
+      "tags": {
+        "unfiltered": "Unfiltered",
+        "privacy": "Privacy",
+        "malware": "Malware Block",
+        "adblock": "Ad Block",
+        "dnssec": "DNSSEC",
+        "nologs": "No-Logs",
+        "eu": "EU",
+        "apac": "APAC"
+      }
     }
   }
 }

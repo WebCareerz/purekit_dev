@@ -18,6 +18,9 @@ export interface DnsProvider {
   ipv4Secondary: string;
   ipv6Primary: string;
   dohUrl: string;
+  // Android Private DNS uses the provider's DoT hostname, which may vary by
+  // filtering preset. Never infer this from a DoH URL or a custom endpoint.
+  privateDnsHostname?: string;
   protocol: "wire" | "json";
   /**
    * "cors": provider sends Access-Control-Allow-Origin: *, so we verify DNS answers.
@@ -67,6 +70,31 @@ export interface ResolverBenchmarkResult {
   errorMessage?: string;
 }
 
+export const MIN_DNS_SUCCESS_PCT = 80;
+
+// Only rank finished, readable measurements. A fast opaque response might
+// even be an HTTP error. The original row stays visible for inspection.
+export function dnsRanks(results: ResolverBenchmarkResult[]): Map<string, number> {
+  if (results.some((r) => r.status !== "done" && r.status !== "failed")) {
+    return new Map();
+  }
+  const eligible = results.filter(
+    (r): r is ResolverBenchmarkResult & { medianMs: number } =>
+      r.status === "done" &&
+      r.verified &&
+      r.medianMs !== null &&
+      r.totalQueries > 0 &&
+      r.completedQueries === r.totalQueries &&
+      r.successCount * 100 >= MIN_DNS_SUCCESS_PCT * r.totalQueries
+  );
+  eligible.sort((a, b) =>
+    a.medianMs - b.medianMs ||
+    b.successCount - a.successCount ||
+    a.providerId.localeCompare(b.providerId)
+  );
+  return new Map(eligible.map((r, i) => [r.providerId, i + 1]));
+}
+
 export const POPULAR_DOMAINS: readonly string[] = [
   "google.com",
   "github.com",
@@ -112,6 +140,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "1.0.0.1",
     ipv6Primary: "2606:4700:4700::1111",
     dohUrl: "https://cloudflare-dns.com/dns-query",
+    privateDnsHostname: "one.one.one.one",
     protocol: "wire",
     corsMode: "cors",
     features: ["unfiltered", "privacy", "dnssec"],
@@ -125,6 +154,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "8.8.4.4",
     ipv6Primary: "2001:4860:4860::8888",
     dohUrl: "https://dns.google/dns-query",
+    privateDnsHostname: "dns.google",
     protocol: "wire",
     corsMode: "cors",
     features: ["unfiltered", "dnssec"],
@@ -138,6 +168,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "149.112.112.112",
     ipv6Primary: "2620:fe::fe",
     dohUrl: "https://dns.quad9.net/dns-query",
+    privateDnsHostname: "dns.quad9.net",
     protocol: "wire",
     corsMode: "cors",
     features: ["malware", "privacy", "nologs", "dnssec"],
@@ -164,6 +195,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "94.140.15.15",
     ipv6Primary: "2a10:50c0::ad1:ff",
     dohUrl: "https://dns.adguard-dns.com/dns-query",
+    privateDnsHostname: "dns.adguard-dns.com",
     protocol: "wire",
     corsMode: "no-cors",
     features: ["adblock", "privacy", "nologs"],
@@ -177,6 +209,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "76.76.10.0",
     ipv6Primary: "2606:1a40::",
     dohUrl: "https://freedns.controld.com/p0",
+    privateDnsHostname: "p0.freedns.controld.com",
     protocol: "wire",
     corsMode: "cors",
     features: ["unfiltered", "privacy", "nologs"],
@@ -190,6 +223,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "45.90.30.0",
     ipv6Primary: "2a07:a8c0::",
     dohUrl: "https://dns.nextdns.io/dns-query",
+    privateDnsHostname: "dns.nextdns.io",
     protocol: "wire",
     corsMode: "no-cors",
     features: ["privacy", "dnssec"],
@@ -203,6 +237,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "—",
     ipv6Primary: "2a07:e340::2",
     dohUrl: "https://dns.mullvad.net/dns-query",
+    privateDnsHostname: "dns.mullvad.net",
     protocol: "wire",
     corsMode: "no-cors",
     features: ["unfiltered", "privacy", "nologs", "dnssec"],
@@ -216,6 +251,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "185.228.169.9",
     ipv6Primary: "2a0d:2a00:1::2",
     dohUrl: "https://doh.cleanbrowsing.org/doh/security-filter/",
+    privateDnsHostname: "security-filter-dns.cleanbrowsing.org",
     protocol: "wire",
     corsMode: "cors",
     features: ["malware", "dnssec"],
@@ -229,6 +265,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "45.11.45.11",
     ipv6Primary: "2a09::",
     dohUrl: "https://doh.dns.sb/dns-query",
+    privateDnsHostname: "dot.sb",
     protocol: "wire",
     corsMode: "cors",
     features: ["unfiltered", "privacy", "nologs", "dnssec"],
@@ -242,6 +279,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "1.0.0.2",
     ipv6Primary: "2606:4700:4700::1112",
     dohUrl: "https://security.cloudflare-dns.com/dns-query",
+    privateDnsHostname: "security.cloudflare-dns.com",
     protocol: "wire",
     corsMode: "cors",
     features: ["malware", "privacy", "dnssec"],
@@ -255,6 +293,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "76.76.10.2",
     ipv6Primary: "2606:1a40::2",
     dohUrl: "https://freedns.controld.com/p2",
+    privateDnsHostname: "p2.freedns.controld.com",
     protocol: "wire",
     corsMode: "cors",
     features: ["adblock", "malware", "privacy"],
@@ -268,6 +307,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "86.54.11.200",
     ipv6Primary: "2a13:1001::86:54:11:100",
     dohUrl: "https://unfiltered.joindns4.eu/dns-query",
+    privateDnsHostname: "unfiltered.joindns4.eu",
     protocol: "wire",
     corsMode: "cors",
     features: ["unfiltered", "privacy", "eu", "dnssec"],
@@ -281,6 +321,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "223.6.6.6",
     ipv6Primary: "2400:3200::1",
     dohUrl: "https://dns.alidns.com/resolve",
+    privateDnsHostname: "dns.alidns.com",
     protocol: "json",
     corsMode: "cors",
     features: ["unfiltered", "apac"],
@@ -294,6 +335,7 @@ export const DNS_PROVIDERS: readonly DnsProvider[] = [
     ipv4Secondary: "—",
     ipv6Primary: "—",
     dohUrl: "https://public.dns.iij.jp/dns-query",
+    privateDnsHostname: "public.dns.iij.jp",
     protocol: "wire",
     corsMode: "cors",
     features: ["unfiltered", "apac", "dnssec"],
@@ -330,7 +372,7 @@ export function normalizeDomain(raw: string): string | null {
 }
 
 export function parseCustomDomains(input: string): string[] {
-  const parts = input.split(/[\s,;]+/).filter(Boolean);
+  const parts = input.split(/[\s,;،؛]+/).filter(Boolean);
   const seen = new Set<string>();
   const valid: string[] = [];
   for (const part of parts) {
@@ -514,29 +556,29 @@ export function decodeDnsWireResponse(buffer: ArrayBuffer): {
   answers: string[];
 } {
   const bytes = new Uint8Array(buffer);
-  if (bytes.length < 12) {
-    return { rcode: -1, rcodeName: "INVALID", answers: [] };
-  }
+  const invalid = { rcode: -1, rcodeName: "INVALID", answers: [] };
+  if (bytes.length < 12) return invalid;
   const flags = (bytes[2] << 8) | bytes[3];
+  if (!(flags & 0x8000) || (flags & 0x0200)) return invalid;
   const rcode = flags & 0x0f;
   const qdcount = (bytes[4] << 8) | bytes[5];
   const ancount = (bytes[6] << 8) | bytes[7];
 
-  let offset = 12;
-  for (let i = 0; i < qdcount && offset < bytes.length; i++) {
-    const q = readDnsName(bytes, offset);
-    offset = q.nextOffset + 4;
-  }
+  // Each request sent here has exactly one question.
+  if (qdcount !== 1) return invalid;
+  const question = readDnsName(bytes, 12);
+  let offset = question.nextOffset + 4;
+  if (!question.name || offset > bytes.length) return invalid;
 
   const answers: string[] = [];
-  for (let i = 0; i < ancount && offset + 10 <= bytes.length; i++) {
+  for (let i = 0; i < ancount; i++) {
     const rr = readDnsName(bytes, offset);
     offset = rr.nextOffset;
-    if (offset + 10 > bytes.length) break;
+    if (offset + 10 > bytes.length) return invalid;
     const type = (bytes[offset] << 8) | bytes[offset + 1];
     const rdlength = (bytes[offset + 8] << 8) | bytes[offset + 9];
     offset += 10;
-    if (offset + rdlength > bytes.length) break;
+    if (offset + rdlength > bytes.length) return invalid;
 
     if (type === 1 && rdlength === 4) {
       answers.push(
@@ -582,7 +624,8 @@ async function executeSingleQuery(
   domain: string,
   recordType: DnsRecordType,
   fetchMode: "cors" | "no-cors",
-  signal: AbortSignal
+  signal: AbortSignal,
+  mode: DnsTestMode = "popular"
 ): Promise<DnsQuerySample> {
   const { url, accept } = buildDohRequestUrl(provider, domain, recordType);
   const timeoutController = new AbortController();
@@ -621,23 +664,26 @@ async function executeSingleQuery(
       };
     }
 
+    // Random subdomains intentionally exercise negative lookups. Refused,
+    // malformed and failed DNS replies must not win on a quick HTTP 200.
+    const isValidReply = (code: number) => code === 0 || (mode === "uncached" && code === 3);
     if (provider.protocol === "json") {
       const data = (await res.json()) as {
         Status?: number;
         Answer?: Array<{ data?: string }>;
       };
       const elapsed = performance.now() - startedAt;
-      const rcode = typeof data.Status === "number" ? data.Status : 0;
+      const rcode = typeof data.Status === "number" ? data.Status : -1;
       const answers = Array.isArray(data.Answer)
         ? data.Answer.map((a) => a.data).filter((x): x is string => Boolean(x))
         : [];
       return {
         domain,
         latencyMs: roundMs(elapsed),
-        ok: true,
+        ok: isValidReply(rcode),
         verified: true,
         rcode,
-        rcodeName: RCODE_NAMES[rcode] ?? `RCODE_${rcode}`,
+        rcodeName: rcode < 0 ? "INVALID" : RCODE_NAMES[rcode] ?? `RCODE_${rcode}`,
         answers,
       };
     }
@@ -648,7 +694,7 @@ async function executeSingleQuery(
     return {
       domain,
       latencyMs: roundMs(elapsed),
-      ok: true,
+      ok: isValidReply(decoded.rcode),
       verified: true,
       rcode: decoded.rcode,
       rcodeName: decoded.rcodeName,
@@ -744,7 +790,8 @@ export async function benchmarkResolver(
   domains: string[],
   recordType: DnsRecordType,
   signal: AbortSignal,
-  onUpdate: (result: ResolverBenchmarkResult) => void
+  onUpdate: (result: ResolverBenchmarkResult) => void,
+  mode: DnsTestMode = "popular"
 ): Promise<ResolverBenchmarkResult> {
   let effectiveMode: "cors" | "no-cors" =
     provider.corsMode === "no-cors" ? "no-cors" : "cors";
@@ -822,7 +869,8 @@ export async function benchmarkResolver(
       domains[i],
       recordType,
       effectiveMode,
-      signal
+      signal,
+      mode
     );
 
     if (signal.aborted || sample.error === "aborted") {
@@ -837,7 +885,7 @@ export async function benchmarkResolver(
       consecutiveFailures++;
     }
 
-    const stats = computeStats(samples, samples.length);
+    const stats = computeStats(samples, domains.length);
     Object.assign(state, stats, {
       samples: [...samples],
       completedQueries: samples.length,
@@ -893,9 +941,10 @@ export function formatResultsAsCsv(
     "Verified",
   ];
   const lines = [header.join(",")];
-  rows.forEach(({ provider, result }, idx) => {
+  const ranks = dnsRanks(rows.map((row) => row.result));
+  rows.forEach(({ provider, result }) => {
     const cols = [
-      result.medianMs !== null ? String(idx + 1) : "",
+      String(ranks.get(provider.id) ?? ""),
       `"${provider.name.replace(/"/g, '""')}"`,
       provider.ipv4Primary,
       provider.ipv4Secondary,
@@ -906,7 +955,7 @@ export function formatResultsAsCsv(
       result.maxMs !== null ? String(result.maxMs) : "",
       result.jitterMs !== null ? String(result.jitterMs) : "",
       result.warmupMs !== null ? String(result.warmupMs) : "",
-      String(result.successCount),
+      result.verified ? String(result.successCount) : "",
       String(result.totalQueries),
       result.verified ? "CORS" : "Timing-only",
     ];
@@ -922,11 +971,13 @@ export function formatResultsAsMarkdown(
     "| Rank | DNS Server | Primary IP | Median | Avg | Min | Max | Jitter | Success |",
     "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
   ];
-  rows.forEach(({ provider, result }, idx) => {
-    const rank = result.medianMs !== null ? `#${idx + 1}` : "—";
+  const ranks = dnsRanks(rows.map((row) => row.result));
+  rows.forEach(({ provider, result }) => {
+    const place = ranks.get(provider.id);
+    const rank = place ? `#${place}` : "—";
     const fmt = (v: number | null) => (v !== null ? `${v.toFixed(1)} ms` : "—");
     lines.push(
-      `| ${rank} | ${provider.name} | \`${provider.ipv4Primary}\` | ${fmt(result.medianMs)} | ${fmt(result.avgMs)} | ${fmt(result.minMs)} | ${fmt(result.maxMs)} | ${fmt(result.jitterMs)} | ${result.successCount}/${result.totalQueries} |`
+      `| ${rank} | ${provider.name} | \`${provider.ipv4Primary}\` | ${fmt(result.medianMs)} | ${fmt(result.avgMs)} | ${fmt(result.minMs)} | ${fmt(result.maxMs)} | ${fmt(result.jitterMs)} | ${result.verified ? result.successCount + "/" + result.totalQueries : "Timing only"} |`
     );
   });
   return lines.join("\n");
