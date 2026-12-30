@@ -59,7 +59,7 @@ export const tools: Record<string, ToolDefinition> = {
     categoryKey: "encodersDecoders",
     icon: "Archive",
     relatedSlugs: ["jwt-decoder", "json-diff", "uuid-generator"],
-    searchTerms: ["gzip", "compress", "decompress", "gz", "compression", "archive", "deflate"],
+    searchTerms: ["gzip", "gunzip", "gzip decode", "gzip encode", "extract", "compress", "decompress", "gz", "compression", "archive", "deflate"],
   },
 
   "html-viewer": {
@@ -74,7 +74,7 @@ export const tools: Record<string, ToolDefinition> = {
     categoryKey: "textTools",
     icon: "GitCompare",
     relatedSlugs: ["jwt-decoder", "html-viewer", "uuid-generator"],
-    searchTerms: ["json", "diff", "compare", "difference", "comparison", "merge"],
+    searchTerms: ["json", "diff", "compare", "objects", "files", "difference", "comparison"],
   },
   "gemini-watermark-remover": {
     slug: "gemini-watermark-remover",
@@ -88,7 +88,7 @@ export const tools: Record<string, ToolDefinition> = {
     categoryKey: "textTools",
     icon: "FileCode2",
     relatedSlugs: ["php2shell-checker", "dns-speed-test", "jwt-decoder"],
-    searchTerms: ["php", "version", "checker", "website", "eol", "end of life", "supported", "compatibility", "minimum", "upgrade", "php 8", "php 7"],
+    searchTerms: ["php", "version", "checker", "website", "phpinfo", "site", "lookup", "eol", "end of life", "supported", "compatibility", "minimum", "upgrade", "php 8", "php 7"],
   },
   "php2shell-checker": {
     slug: "php2shell-checker",
@@ -141,4 +141,38 @@ export function getRelatedTools(slug: string): ToolDefinition[] {
 
 export function getCategoryForTool(slug: string): CategoryDefinition | undefined {
   return categories.find((c) => c.tools.includes(slug));
+}
+
+// Curated from the last 30 days of tool sessions. Keep the static export independent
+// of the private analytics API. Unlisted tools still appear in the directory.
+export const popularTools = [
+  "dns-speed-test", "php-version-checker", "gzip-compress-decompress",
+  "jwt-decoder", "json-diff", "uuid-generator",
+];
+
+export const directory = [...popularTools, ...allToolSlugs.filter((slug) => !popularTools.includes(slug))];
+
+function normalizeSearch(text: string) {
+  return text.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+export function searchTools(query: string, labels: Record<string, { name?: string; shortDescription?: string }>) {
+  if (!query.trim()) return directory;
+  const phrase = normalizeSearch(query);
+  if (!phrase) return [];
+  const tokens = phrase.split(" ").filter((word) => !["online", "free", "tool", "tools"].includes(word));
+  if (!tokens.length) return directory;
+  const ranked = [];
+  for (const slug of directory) {
+    const name = normalizeSearch(labels[slug]?.name || slug);
+    const keywords = normalizeSearch([slug, ...tools[slug].searchTerms].join(" "));
+    const description = normalizeSearch(labels[slug]?.shortDescription ?? "");
+    const fields = [name, keywords, description];
+    if (!tokens.every((token) => fields.some((field) => field.includes(token)))) continue;
+    const score = (name === phrase ? 100 : name.includes(phrase) ? 50 : 0)
+      + tokens.reduce((sum, token) => sum + (name.includes(token) ? 5 : keywords.includes(token) ? 2 : 1), 0);
+    ranked.push({ slug, score });
+  }
+  return ranked.sort((a, b) => b.score - a.score).map(({ slug }) => slug);
 }

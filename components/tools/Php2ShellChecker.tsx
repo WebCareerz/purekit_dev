@@ -22,8 +22,8 @@ import {
   php2shellVerdict,
   type Php2ShellVerdict,
 } from "@/lib/php2shell";
-import { checkSite, hostOf, looksLikeUrl, siteCheckEventProps, type SiteCheckResult, type SiteSignal } from "@/lib/site-check";
-import { trackEvent } from "@/lib/analytics";
+import { runWebsiteCheck, hostOf, looksLikeUrl, type SiteCheckResult, type SiteSignal } from "@/lib/site-check";
+import { trackTool } from "@/lib/analytics";
 
 interface Php2ShellCheckerProps {
   lang: Locale;
@@ -90,13 +90,16 @@ export default function Php2ShellChecker({ lang, t }: Php2ShellCheckerProps) {
     if (!value || loading) return;
     if (looksLikeUrl(value)) {
       setLoading(true);
-      const site = await checkSite(value);
+      const site = await runWebsiteCheck("php2shell-checker", value);
       setOutcome({ source: "site", site });
       setLoading(false);
-      trackEvent("Site Check", siteCheckEventProps("php2shell-checker", site));
       return;
     }
+    const context = { tool: "php2shell-checker", mode: "version" } as const;
+    trackTool("Tool Start", context);
     const parsed = parsePhpVersion(value);
+    if (parsed) trackTool("Tool Complete", context);
+    else trackTool("Tool Error", context, "invalid");
     setOutcome(parsed ? { source: "version", parsed } : { source: "invalid" });
   };
 

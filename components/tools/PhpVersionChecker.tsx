@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState, useSyncExternalStore } from "react";
+import { useDeferredValue, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,8 @@ import {
 } from "@/lib/php-versions";
 import { analyzePhpCode, branchCompat, type BranchCompat, type Finding } from "@/lib/php-compat";
 import { php2shellVerdict } from "@/lib/php2shell";
-import { checkSite, hostOf, siteCheckEventProps, type SiteCheckResult, type SiteSignal } from "@/lib/site-check";
+import { runWebsiteCheck, hostOf, type SiteCheckResult, type SiteSignal } from "@/lib/site-check";
+import { useLiveTool } from "./useLiveTool";
 import { trackEvent } from "@/lib/analytics";
 
 interface PhpVersionCheckerProps {
@@ -135,6 +136,10 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
   // server and during hydration, then switch to the visitor's real date.
   const today = useSyncExternalStore(subscribeNoop, todayIso, () => PHP_DATA_AS_OF);
 
+  const [tab, setTab] = useState("website");
+  const [fromWebsite, setFromWebsite] = useState(false);
+  const versionRef = useRef<HTMLInputElement>(null);
+  const [versionSource, setVersionSource] = useState<"input" | "fallback" | "shortcut">("input");
   const [siteInput, setSiteInput] = useState("");
   const [siteLoading, setSiteLoading] = useState(false);
   const [siteResult, setSiteResult] = useState<SiteCheckResult | null>(null);
@@ -314,19 +319,43 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
     e.preventDefault();
     if (!siteInput.trim() || siteLoading) return;
     setSiteLoading(true);
-    const result = await checkSite(siteInput);
+    const result = await runWebsiteCheck("php-version-checker", siteInput);
     setSiteResult(result);
     setSiteLoading(false);
-    trackEvent("Site Check", siteCheckEventProps("php-version-checker", result));
   };
+
+  function fallbackButton(reason: "hidden" | "blocked" | "error") {
+    return (
+      <Button
+        type="button"
+        className="w-full sm:w-auto h-auto min-h-11 whitespace-normal"
+        onClick={() => {
+          trackEvent("PHP Fallback", { reason });
+          setFromWebsite(true);
+          setTab("version");
+          requestAnimationFrame(() => {
+            const field = versionRef.current;
+            field?.focus({ preventScroll: true });
+            field?.select();
+            field?.scrollIntoView({ block: "center" });
+          });
+        }}
+      >
+        {toolT.useVersion}
+      </Button>
+    );
+  }
 
   const renderSiteResult = () => {
     if (siteLoading) return <p className="text-sm text-muted-foreground">{toolT.siteChecking}</p>;
-    if (!siteResult) return <p className="text-sm text-muted-foreground">{toolT.siteEmpty}</p>;
+    if (!siteResult) return null;
     if (!siteResult.ok) {
       return (
-        <div className="text-sm px-3 py-1.5 rounded-md bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400">
-          {toolT[SITE_ERROR_KEYS[siteResult.error] ?? "siteErrorFetch"]}
+        <div className="space-y-3">
+          <p role="alert" className="text-sm text-destructive">
+            {toolT[SITE_ERROR_KEYS[siteResult.error] ?? "siteErrorFetch"]}
+          </p>
+          {fallbackButton("error")}
         </div>
       );
     }
@@ -352,12 +381,14 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
           </>
         ) : siteResult.blocked ? (
           <div className="space-y-2 text-sm">
-            <p className="text-lg font-semibold">{fill(toolT.siteBlocked, { host, status: siteResult.status })}</p>
+            <p className="text-lg font-semibold break-words">{fill(toolT.siteBlocked, { host, status: siteResult.status })}</p>
+            {fallbackButton("blocked")}
             <p className="text-muted-foreground">{toolT.siteBlockedDetail}</p>
           </div>
         ) : (
           <div className="space-y-2 text-sm">
-            <p className="text-lg font-semibold">{fill(toolT.siteHidden, { host })}</p>
+            <p className="text-lg font-semibold break-words">{fill(toolT.siteHidden, { host })}</p>
+            {fallbackButton("hidden")}
             <p className="text-muted-foreground">{toolT.siteHiddenDetail}</p>
             <p>{signals.length ? fill(toolT.siteSignals, { signals: signals.join(", ") }) : toolT.siteNoSignals}</p>
           </div>
@@ -376,6 +407,17 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
   const parsedInput = useMemo(() => parsePhpVersion(versionInput), [versionInput]);
   const inputBranch = parsedInput ? findBranch(parsedInput.major, parsedInput.minor) : undefined;
 
+  useLiveTool(
+    { tool: "php-version-checker", mode: "version", source: versionSource },
+    versionInput,
+    !parsedInput ? "invalid" : inputBranch ? "ready" : "unknown",
+  );
+
+  function chooseVersion(branch: string) {
+    setVersionSource("shortcut");
+    setVersionInput(branch);
+  }
+
   const renderVersionResult = () => {
     if (!versionInput.trim()) {
       return <p className="text-sm text-muted-foreground">{toolT.versionEmpty}</p>;
@@ -392,6 +434,12 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
 
   // ----- Code compatibility -----
   const result = useMemo(() => (deferredCode.trim() ? analyzePhpCode(deferredCode) : null), [deferredCode]);
+
+  useLiveTool(
+    { tool: "php-version-checker", mode: "code", source: code === EXAMPLE_CODE ? "example" : "input" },
+    code,
+    deferredCode === code && result ? "ready" : "pending",
+  );
 
   const findingRow = (f: Finding) => (
     <li key={f.id} className="flex items-start gap-3 py-2 text-sm">
@@ -515,23 +563,22 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
 
   return (
     <div className="space-y-4">
-      {/* PHP2Shell notice */}
-      <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
-        {toolT.bannerText}{" "}
-        <Link href={localePath(lang, "/php2shell-checker/")} className="font-medium underline underline-offset-4">
-          {toolT.bannerLink}
-        </Link>
-      </div>
-
-      <Tabs defaultValue="website" className="space-y-4">
-        <TabsList className="w-full sm:w-fit">
+      <Tabs
+        value={tab}
+        onValueChange={(next) => {
+          setFromWebsite(false);
+          setTab(next);
+        }}
+        className="space-y-4"
+      >
+        <TabsList className="w-full sm:w-fit *:max-sm:px-1 *:max-sm:text-xs">
           <TabsTrigger value="website">{toolT.tabWebsite}</TabsTrigger>
           <TabsTrigger value="version">{toolT.tabVersion}</TabsTrigger>
           <TabsTrigger value="code">{toolT.tabCode}</TabsTrigger>
         </TabsList>
 
         {/* Website check */}
-        <TabsContent value="website" className="space-y-6 mt-0">
+        <TabsContent value="website" className="space-y-4 mt-0">
           <form onSubmit={runSiteCheck} className="space-y-2">
             <label htmlFor="php-site-input" className="text-sm font-medium">
               {toolT.siteLabel}
@@ -540,23 +587,35 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
               <Input
                 id="php-site-input"
                 value={siteInput}
-                onChange={(e) => setSiteInput(e.target.value)}
+                disabled={siteLoading}
+                onChange={(e) => {
+                  setSiteInput(e.target.value);
+                  setSiteResult(null);
+                }}
                 placeholder={toolT.sitePlaceholder}
                 className="font-mono"
                 spellCheck={false}
                 autoComplete="off"
                 inputMode="url"
               />
-              <Button type="submit" disabled={!siteInput.trim() || siteLoading}>
+              <Button type="submit" className="min-h-11 sm:min-h-9" disabled={!siteInput.trim() || siteLoading}>
                 {siteLoading ? toolT.siteCheckingButton : toolT.siteCheck}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">{toolT.sitePrivacy}</p>
           </form>
 
-          <div className="border border-border rounded-lg p-4" aria-live="polite">
-            {renderSiteResult()}
+          <div aria-live="polite" className={siteResult || siteLoading ? "rounded-lg border p-4" : "sr-only"}>
+            {(siteResult || siteLoading) && renderSiteResult()}
           </div>
+          {siteResult && !siteLoading && (
+            <p className="text-sm text-muted-foreground">
+              {toolT.bannerText}{" "}
+              <Link href={localePath(lang, "/php2shell-checker/")} className="font-medium text-foreground underline underline-offset-4">
+                {toolT.bannerLink}
+              </Link>
+            </p>
+          )}
         </TabsContent>
 
         {/* Version lookup */}
@@ -567,9 +626,13 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <Input
+                ref={versionRef}
                 id="php-version-input"
                 value={versionInput}
-                onChange={(e) => setVersionInput(e.target.value)}
+                onChange={(e) => {
+                  setVersionSource(fromWebsite ? "fallback" : "input");
+                  setVersionInput(e.target.value);
+                }}
                 placeholder={toolT.versionPlaceholder}
                 className="font-mono"
                 spellCheck={false}
@@ -585,7 +648,7 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
                 <button
                   key={b}
                   type="button"
-                  onClick={() => setVersionInput(b)}
+                  onClick={() => chooseVersion(b)}
                   className={`rounded-md border px-2 py-0.5 text-xs font-mono transition-colors hover:border-primary/50 ${
                     inputBranch?.branch === b ? "border-primary bg-primary/10 text-primary" : "border-border"
                   }`}
@@ -607,6 +670,8 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-muted-foreground">{toolT[s.key]}</span>
                     <CopyButton
+                      context={{ tool: "php-version-checker", mode: "version" }}
+                      kind="snippet"
                       text={s.code}
                       copyLabel={common.copy}
                       copiedLabel={common.copied}
@@ -640,7 +705,7 @@ export default function PhpVersionChecker({ lang, t }: PhpVersionCheckerProps) {
                   {PHP_BRANCHES.map((b) => (
                     <tr
                       key={b.branch}
-                      onClick={() => setVersionInput(b.branch)}
+                      onClick={() => chooseVersion(b.branch)}
                       className={`cursor-pointer hover:bg-muted/30 ${inputBranch?.branch === b.branch ? "bg-primary/5" : ""}`}
                     >
                       <td className="px-3 py-1.5 whitespace-nowrap font-mono font-medium">{b.branch}</td>

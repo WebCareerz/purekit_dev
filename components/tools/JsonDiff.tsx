@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { trackTool } from "@/lib/analytics";
+import { diffJson } from "@/lib/json-diff";
+import CopyButton from "./CopyButton";
 import { GitCompare } from "lucide-react";
 
 interface JsonDiffProps {
@@ -18,42 +21,31 @@ export default function JsonDiff({ t }: JsonDiffProps) {
   const [diff, setDiff] = useState<string>("");
   const [error, setError] = useState("");
 
-  const handleCompare = useCallback(() => {
+  const context = { tool: "json-diff", mode: "compare" } as const;
+
+  function invalidate() {
+    setDiff("");
+    setError("");
+  }
+
+  function handleCompare() {
+    invalidate();
+    trackTool("Tool Start", context);
+    let side: "invalid_left" | "invalid_right" | "failed" = "invalid_left";
     try {
-      const obj1 = JSON.parse(json1);
-      const obj2 = JSON.parse(json2);
-      
-      const differences: string[] = [];
-      const findDiff = (o1: any, o2: any, path = "") => {
-        if (typeof o1 !== typeof o2) {
-          differences.push(`${path}: type changed from ${typeof o1} to ${typeof o2}`);
-          return;
-        }
-        if (typeof o1 === "object" && o1 !== null) {
-          const keys = new Set([...Object.keys(o1), ...Object.keys(o2)]);
-          keys.forEach(key => {
-            const newPath = path ? `${path}.${key}` : key;
-            if (!(key in o1)) {
-              differences.push(`+ ${newPath}: ${JSON.stringify(o2[key])}`);
-            } else if (!(key in o2)) {
-              differences.push(`- ${newPath}: ${JSON.stringify(o1[key])}`);
-            } else if (JSON.stringify(o1[key]) !== JSON.stringify(o2[key])) {
-              findDiff(o1[key], o2[key], newPath);
-            }
-          });
-        } else if (o1 !== o2) {
-          differences.push(`${path}: ${JSON.stringify(o1)} → ${JSON.stringify(o2)}`);
-        }
-      };
-      
-      findDiff(obj1, obj2);
-      setDiff(differences.length > 0 ? differences.join("\n") : toolT.noDifferences);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : toolT.invalidJson);
-      setDiff("");
+      const left: unknown = JSON.parse(json1);
+      side = "invalid_right";
+      const right: unknown = JSON.parse(json2);
+      side = "failed";
+      const differences = diffJson(left, right);
+      setDiff(differences.length ? differences.join("\n") : toolT.noDifferences);
+      trackTool("Tool Complete", context, differences.length ? "different" : "same");
+    } catch {
+      const field = side === "invalid_left" ? toolT.json1 : toolT.json2;
+      setError(side === "failed" ? toolT.compareFailed : field + " · " + toolT.invalidJson);
+      trackTool("Tool Error", context, side);
     }
-  }, [json1, json2, toolT]);
+  }
 
   return (
     <div className="space-y-4">
@@ -63,7 +55,7 @@ export default function JsonDiff({ t }: JsonDiffProps) {
       </Button>
 
       {error && (
-        <div className="border border-destructive/50 bg-destructive/10 rounded-lg p-3 text-sm text-destructive">
+        <div role="alert" className="border border-destructive/50 bg-destructive/10 rounded-lg p-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -73,7 +65,8 @@ export default function JsonDiff({ t }: JsonDiffProps) {
           <label className="text-sm font-medium">{toolT.json1}</label>
           <Textarea
             value={json1}
-            onChange={(e) => setJson1(e.target.value)}
+            aria-label={toolT.json1}
+            onChange={(e) => { invalidate(); setJson1(e.target.value); }}
             placeholder={toolT.jsonPlaceholder}
             className="font-mono text-sm min-h-[200px] sm:min-h-[300px]"
           />
@@ -83,7 +76,8 @@ export default function JsonDiff({ t }: JsonDiffProps) {
           <label className="text-sm font-medium">{toolT.json2}</label>
           <Textarea
             value={json2}
-            onChange={(e) => setJson2(e.target.value)}
+            aria-label={toolT.json2}
+            onChange={(e) => { invalidate(); setJson2(e.target.value); }}
             placeholder={toolT.jsonPlaceholder}
             className="font-mono text-sm min-h-[200px] sm:min-h-[300px]"
           />
@@ -92,8 +86,11 @@ export default function JsonDiff({ t }: JsonDiffProps) {
 
       {diff && (
         <div className="space-y-2">
-          <label className="text-sm font-medium">{toolT.differences}</label>
-          <pre className="p-3 bg-muted rounded-lg text-xs font-mono whitespace-pre-wrap min-h-[100px]">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">{toolT.differences}</span>
+            <CopyButton text={diff} context={context} copyLabel={common.copy} copiedLabel={common.copied} />
+          </div>
+          <pre role="status" className="break-all p-3 bg-muted rounded-lg text-xs font-mono whitespace-pre-wrap min-h-[100px]">
             {diff}
           </pre>
         </div>

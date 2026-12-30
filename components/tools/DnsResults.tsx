@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, Download, Smartphone, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackTool } from "@/lib/analytics";
 import {
   MIN_DNS_SUCCESS_PCT,
   dnsRanks,
@@ -59,6 +59,7 @@ export function DnsCopy({
       trackEvent("DNS Copy", { language, kind, placement });
       timer.current = setTimeout(() => setState("idle"), 1800);
     } catch {
+      trackTool("Tool Error", { tool: "dns-speed-test", mode: "settings", language }, "copy_failed");
       setState("failed");
     }
   }
@@ -417,7 +418,10 @@ export default function DnsResults({
                 type="button"
                 className="h-10 text-xs"
                 variant="outline"
-                onClick={() => download(rows)}
+                onClick={() => {
+                  download(rows);
+                  trackTool("Tool Download", { tool: "dns-speed-test", mode: "csv", language: text.language });
+                }}
               >
                 <Download />
                 {labels.exportCsv}

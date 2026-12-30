@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { categories, tools as toolsRegistry } from "@/lib/tools";
+import { useToolSearch } from "@/components/tools/useToolSearch";
+import { tools as toolsRegistry } from "@/lib/tools";
 import { localePath, type Locale } from "@/lib/i18n";
 
 interface SearchDialogProps {
@@ -29,24 +30,7 @@ export default function SearchDialog({
   const inputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  const allTools = useMemo(
-    () => categories.flatMap((c) => c.tools),
-    []
-  );
-
-  const filtered = useMemo(() => {
-    if (!query.trim()) return allTools;
-    const q = query.toLowerCase().trim();
-    return allTools.filter((slug) => {
-      const tool = toolsRegistry[slug];
-      const toolT = toolsT[slug];
-      if (!tool || !toolT) return false;
-      const name = (toolT.name || "").toLowerCase();
-      const desc = (toolT.shortDescription || "").toLowerCase();
-      const terms = tool.searchTerms.join(" ").toLowerCase();
-      return name.includes(q) || desc.includes(q) || terms.includes(q);
-    });
-  }, [query, allTools, toolsT]);
+  const { matches: filtered, select } = useToolSearch(open ? query : "", toolsT, "header_search");
 
   const toggleSearch = useCallback(() => {
     setQuery("");
@@ -76,28 +60,24 @@ export default function SearchDialog({
     return () => clearTimeout(timer);
   }, [open]);
 
-  const navigate = useCallback(
-    (slug: string) => {
-      setOpen(false);
-      router.push(localePath(lang, `/${slug}/`));
-    },
-    [lang, router]
-  );
+  function navigate(slug: string) {
+    select(slug);
+    setOpen(false);
+    router.push(localePath(lang, `/${slug}/`));
+  }
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setSelectedIndex((i) => Math.min(i + 1, filtered.length - 1));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setSelectedIndex((i) => Math.max(i - 1, 0));
-      } else if (e.key === "Enter" && filtered[selectedIndex]) {
-        navigate(filtered[selectedIndex]);
-      }
-    },
-    [filtered, selectedIndex, navigate]
-  );
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing || !filtered.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      const next = Math.max(0, Math.min(selectedIndex + step, filtered.length - 1));
+      setSelectedIndex(next);
+      document.getElementById("search-" + filtered[next])?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && filtered[selectedIndex]) {
+      navigate(filtered[selectedIndex]);
+    }
+  }
 
   const getCategoryName = (slug: string) => {
     const tool = toolsRegistry[slug];
@@ -161,7 +141,7 @@ export default function SearchDialog({
                   }}
                   onKeyDown={handleKeyDown}
                   placeholder={searchPlaceholder}
-                  className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                  className="min-w-0 flex-1 bg-transparent text-base sm:text-sm outline-none placeholder:text-muted-foreground"
                 />
                 <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
                   ESC
@@ -180,6 +160,7 @@ export default function SearchDialog({
                     return (
                       <button
                         key={slug}
+                        id={"search-" + slug}
                         onClick={() => navigate(slug)}
                         onMouseEnter={() => setSelectedIndex(index)}
                         className={`flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm transition-colors ${

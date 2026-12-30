@@ -27,3 +27,29 @@ export function trackEvent(name: string, props: EventProps) {
     // ignore
   }
 }
+
+// Finite categories only. Never pass user input, filenames, addresses or exception messages.
+export type ToolContext = {
+  tool: "gzip-compress-decompress" | "jwt-decoder" | "json-diff" | "uuid-generator"
+    | "html-viewer" | "gemini-watermark-remover" | "php-version-checker" | "php2shell-checker"
+    | "dns-speed-test";
+  mode: "compress" | "decompress" | "decode" | "compare" | "generate" | "preview"
+    | "image" | "website" | "version" | "code" | "csv" | "settings";
+  source?: "file" | "text" | "example" | "input" | "fallback" | "shortcut";
+  language?: "en" | "ar";
+};
+
+type ToolEvent = "Tool Start" | "Tool Complete" | "Tool Error" | "Tool Copy" | "Tool Download";
+type ToolOutcome = "empty" | "invalid" | "failed" | "same" | "different" | "text" | "binary"
+  | "large" | "applied" | "unchanged" | "partial" | "hidden" | "blocked" | "found" | "unknown"
+  | "single" | "all" | "zip" | "header" | "payload" | "signature" | "snippet" | "copy_failed"
+  | "download_failed" | "paste_failed" | "invalid_left" | "invalid_right";
+
+export function trackTool(event: ToolEvent, context: ToolContext, outcome?: ToolOutcome) {
+  const { tool, mode, source, language } = context;
+  const props: EventProps = { tool, mode };
+  if (source) props.source = source;
+  if (language) props.language = language;
+  if (outcome) props.outcome = outcome;
+  trackEvent(event, props);
+}

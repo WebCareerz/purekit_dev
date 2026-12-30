@@ -3,6 +3,8 @@
 import { useState, useCallback, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useLiveTool } from "./useLiveTool";
+import { trackTool } from "@/lib/analytics";
 import { Eye, Code } from "lucide-react";
 
 interface HtmlViewerProps {
@@ -19,6 +21,12 @@ export default function HtmlViewer({ t }: HtmlViewerProps) {
   // What the iframe renders. The sandbox has no allow-same-origin, so the page can't
   // reach into the iframe's document; the HTML goes in through srcDoc instead.
   const [preview, setPreview] = useState("");
+  const [source, setSource] = useState<"input" | "example">("input");
+  const [loaded, setLoaded] = useState("");
+  const [pasteError, setPasteError] = useState(false);
+  const context = { tool: "html-viewer", mode: "preview", source } as const;
+  useLiveTool(context, input, loaded === input && preview === input ? "ready" : "pending");
+
   const [autoPreview, setAutoPreview] = useState(true);
 
   const updatePreview = useCallback(() => {
@@ -37,14 +45,25 @@ export default function HtmlViewer({ t }: HtmlViewerProps) {
   const handleClear = useCallback(() => {
     setInput("");
     setPreview("");
+    setPasteError(false);
+    setLoaded("");
   }, []);
 
   const handlePaste = useCallback(async () => {
-    const text = await navigator.clipboard.readText();
-    setInput(text);
+    try {
+      const text = await navigator.clipboard.readText();
+      setPasteError(false);
+      setSource("input");
+      setInput(text);
+    } catch {
+      setPasteError(true);
+      trackTool("Tool Error", { tool: "html-viewer", mode: "preview" }, "paste_failed");
+    }
   }, []);
 
   const loadTemplate = useCallback((template: "basic" | "styled" | "interactive") => {
+    setSource("example");
+    setPasteError(false);
     if (template === "basic") {
       setInput(`<!DOCTYPE html>
 <html lang="en">
@@ -163,6 +182,7 @@ export default function HtmlViewer({ t }: HtmlViewerProps) {
         </div>
       </div>
 
+      {pasteError && <p role="alert" className="text-sm text-destructive">Paste directly into the editor instead.</p>}
       {/* Editor & Preview */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -175,7 +195,11 @@ export default function HtmlViewer({ t }: HtmlViewerProps) {
           </div>
           <Textarea
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setSource("input");
+              setPasteError(false);
+              setInput(e.target.value);
+            }}
             placeholder={toolT.htmlPlaceholder}
             className="font-mono text-sm min-h-[200px] sm:min-h-[500px]"
           />
@@ -189,6 +213,7 @@ export default function HtmlViewer({ t }: HtmlViewerProps) {
           <div className="border border-border rounded-lg overflow-hidden bg-background">
             <iframe
               srcDoc={preview}
+              onLoad={() => setLoaded(preview)}
               className="block w-full h-[300px] sm:h-[500px]"
               sandbox="allow-scripts"
               title="HTML Preview"

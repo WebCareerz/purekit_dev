@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useRef, useEffect } from "react";
+import { trackTool, type ToolContext } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 
 interface CopyButtonProps {
+  context: ToolContext;
+  kind?: "header" | "payload" | "signature" | "single" | "all" | "snippet";
   text: string;
   copyLabel: string;
   copiedLabel: string;
@@ -13,6 +16,8 @@ interface CopyButtonProps {
 }
 
 export default function CopyButton({
+  context,
+  kind,
   text,
   copyLabel,
   copiedLabel,
@@ -20,26 +25,39 @@ export default function CopyButton({
   size = "sm",
   className,
 }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
-  const handleCopy = useCallback(async () => {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function handleCopy() {
+    clearTimeout(timer.current);
     if (!text) return;
+    let ok = false;
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      ok = true;
     } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.readOnly = true;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      try {
+        document.body.appendChild(area);
+        area.select();
+        ok = document.execCommand("copy");
+      } catch {
+        // Browsers can also block the legacy clipboard API.
+      } finally {
+        area.remove();
+      }
     }
-  }, [text]);
+    if (ok) trackTool("Tool Copy", context, kind);
+    else trackTool("Tool Error", context, "copy_failed");
+    setStatus(ok ? "copied" : "failed");
+    timer.current = setTimeout(() => setStatus("idle"), 2000);
+  }
 
   return (
     <Button
@@ -47,9 +65,11 @@ export default function CopyButton({
       size={size}
       onClick={handleCopy}
       className={className}
+      type="button"
+      aria-live="polite"
       disabled={!text}
     >
-      {copied ? (
+      {status === "copied" ? (
         <>
           <svg
             viewBox="0 0 24 24"
@@ -78,7 +98,7 @@ export default function CopyButton({
             <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
             <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
           </svg>
-          {copyLabel}
+          {status === "failed" ? "Copy failed" : copyLabel}
         </>
       )}
     </Button>

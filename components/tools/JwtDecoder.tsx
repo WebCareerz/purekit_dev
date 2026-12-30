@@ -1,40 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import CopyButton from "./CopyButton";
+
+import { decodeJwt } from "@/lib/jwt";
+import { useLiveTool } from "./useLiveTool";
+
+const context = { tool: "jwt-decoder", mode: "decode" } as const;
 
 interface JwtDecoderProps {
   t: Record<string, unknown>;
 }
 
-function base64UrlDecode(str: string): string {
-  // Replace base64url characters with standard base64
-  let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
-  // Add padding if needed
-  const padding = base64.length % 4;
-  if (padding) {
-    base64 += "=".repeat(4 - padding);
-  }
-  // Decode
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return new TextDecoder().decode(bytes);
-}
-
 function formatTimestamp(ts: number): string {
   return new Date(ts * 1000).toLocaleString();
-}
-
-interface DecodedJwt {
-  header: string;
-  payload: string;
-  signature: string;
-  headerObj: Record<string, unknown> | null;
-  payloadObj: Record<string, unknown> | null;
 }
 
 export default function JwtDecoder({ t }: JwtDecoderProps) {
@@ -44,58 +24,29 @@ export default function JwtDecoder({ t }: JwtDecoderProps) {
   ];
 
   const [input, setInput] = useState("");
-  const [decoded, setDecoded] = useState<DecodedJwt | null>(null);
-  const [error, setError] = useState("");
+  const [checkedAt, setCheckedAt] = useState(0);
+  const decoded = useMemo(() => input.trim() ? decodeJwt(input) : null, [input]);
+  useLiveTool(context, input, decoded ? "ready" : "invalid");
+  const error = input.trim() && !decoded ? toolT.invalidFormat : "";
 
-  useEffect(() => {
-    if (!input.trim()) {
-      setDecoded(null);
-      setError("");
-      return;
-    }
-
-    try {
-      const parts = input.trim().split(".");
-      if (parts.length !== 3) {
-        throw new Error(toolT.invalidToken);
-      }
-
-      const headerJson = base64UrlDecode(parts[0]);
-      const payloadJson = base64UrlDecode(parts[1]);
-      const signature = parts[2];
-
-      const headerObj = JSON.parse(headerJson);
-      const payloadObj = JSON.parse(payloadJson);
-
-      setDecoded({
-        header: JSON.stringify(headerObj, null, 2),
-        payload: JSON.stringify(payloadObj, null, 2),
-        signature,
-        headerObj,
-        payloadObj,
-      });
-      setError("");
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(msg);
-      setDecoded(null);
-    }
-  }, [input, toolT.invalidToken]);
-
-  const isExpired =
-    decoded?.payloadObj?.exp != null
-      ? (decoded.payloadObj.exp as number) < Date.now() / 1000
-      : null;
+  const expires = decoded?.payloadObj.exp;
+  const isExpired = typeof expires === "number" ? expires <= checkedAt : null;
 
   return (
     <div className="space-y-4">
       {/* Input */}
       <div className="space-y-2">
-        <label className="text-sm font-medium">{common.input}</label>
+        <label htmlFor="jwt-input" className="text-sm font-medium">{common.input}</label>
         <Textarea
           value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={toolT.inputPlaceholder}
+          onChange={(e) => {
+            setCheckedAt(Date.now() / 1000);
+            setInput(e.target.value);
+          }}
+          id="jwt-input"
+          placeholder={toolT.pasteToken}
+          autoComplete="off"
+          autoCapitalize="off"
           className="font-mono text-sm min-h-[120px] resize-y"
           spellCheck={false}
         />
@@ -103,14 +54,15 @@ export default function JwtDecoder({ t }: JwtDecoderProps) {
 
       {/* Error */}
       {error && (
-        <div className="text-sm px-3 py-1.5 rounded-md bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400">
-          {common.error}: {error}
+        <div role="alert" className="text-sm px-3 py-1.5 rounded-md bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400">
+          {error}
         </div>
       )}
 
       {/* Decoded output */}
       {decoded && (
         <div className="space-y-4">
+          <p className="text-xs text-muted-foreground">{toolT.decodeNote}</p>
           {/* Expiration status & time claims */}
           {decoded.payloadObj && (
             <div className="border border-border rounded-lg p-3 bg-muted/30 space-y-2">
@@ -131,33 +83,33 @@ export default function JwtDecoder({ t }: JwtDecoderProps) {
 
               {/* Time claims */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
-                {decoded.payloadObj.iat != null && (
+                {typeof decoded.payloadObj.iat === "number" && (
                   <div>
                     <span className="text-xs text-muted-foreground">
-                      {toolT.issuedAt}
+                      {toolT.issued}
                     </span>
                     <div className="font-mono text-foreground">
-                      {formatTimestamp(decoded.payloadObj.iat as number)}
+                      {formatTimestamp(decoded.payloadObj.iat)}
                     </div>
                   </div>
                 )}
-                {decoded.payloadObj.exp != null && (
+                {typeof decoded.payloadObj.exp === "number" && (
                   <div>
                     <span className="text-xs text-muted-foreground">
-                      {toolT.expiresAt}
+                      {toolT.expires}
                     </span>
                     <div className="font-mono text-foreground">
-                      {formatTimestamp(decoded.payloadObj.exp as number)}
+                      {formatTimestamp(decoded.payloadObj.exp)}
                     </div>
                   </div>
                 )}
-                {decoded.payloadObj.nbf != null && (
+                {typeof decoded.payloadObj.nbf === "number" && (
                   <div>
                     <span className="text-xs text-muted-foreground">
                       {toolT.notBefore}
                     </span>
                     <div className="font-mono text-foreground">
-                      {formatTimestamp(decoded.payloadObj.nbf as number)}
+                      {formatTimestamp(decoded.payloadObj.nbf)}
                     </div>
                   </div>
                 )}
@@ -173,6 +125,8 @@ export default function JwtDecoder({ t }: JwtDecoderProps) {
                   {toolT.header}
                 </span>
                 <CopyButton
+                  context={context}
+                  kind="header"
                   text={decoded.header}
                   copyLabel={common.copy}
                   copiedLabel={common.copied}
@@ -192,6 +146,8 @@ export default function JwtDecoder({ t }: JwtDecoderProps) {
                   {toolT.payload}
                 </span>
                 <CopyButton
+                  context={context}
+                  kind="payload"
                   text={decoded.payload}
                   copyLabel={common.copy}
                   copiedLabel={common.copied}
@@ -211,6 +167,8 @@ export default function JwtDecoder({ t }: JwtDecoderProps) {
                   {toolT.signature}
                 </span>
                 <CopyButton
+                  context={context}
+                  kind="signature"
                   text={decoded.signature}
                   copyLabel={common.copy}
                   copiedLabel={common.copied}

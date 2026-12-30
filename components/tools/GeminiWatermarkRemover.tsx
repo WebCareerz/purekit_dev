@@ -1,5 +1,7 @@
 "use client";
 
+import { trackTool } from "@/lib/analytics";
+
 import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -24,6 +26,8 @@ function formatFileSize(bytes: number): string {
 }
 
 let idCounter = 0;
+
+const context = { tool: "gemini-watermark-remover", mode: "image" } as const;
 
 export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProps) {
   const common = t.common as Record<string, string>;
@@ -87,6 +91,9 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
 
   const processFiles = useCallback(
     async (files: File[]) => {
+      trackTool("Tool Start", context, files.length === 1 ? "single" : "all");
+      let succeeded = 0;
+      let applied = false;
       const newItems: ImageItem[] = files.map((f) => ({
         id: `img-${++idCounter}`,
         file: f,
@@ -110,6 +117,8 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
 
         try {
           const result = await processOne(item);
+          succeeded++;
+          if (result.meta?.applied) applied = true;
           setItems((prev) =>
             prev.map((i) =>
               i.id === item.id
@@ -127,6 +136,8 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
           );
         }
       }
+      if (succeeded < files.length) trackTool("Tool Error", context, succeeded ? "partial" : "failed");
+      if (succeeded) trackTool("Tool Complete", context, applied ? "applied" : "unchanged");
     },
     [processOne]
   );
@@ -136,7 +147,8 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
       const imageFiles = Array.from(fileList).filter((f) =>
         f.type.startsWith("image/")
       );
-      if (imageFiles.length > 0) processFiles(imageFiles);
+      if (imageFiles.length) processFiles(imageFiles);
+      else if (fileList.length) trackTool("Tool Error", context, "invalid");
     },
     [processFiles]
   );
@@ -177,14 +189,17 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
     link.download = `${baseName}-no-watermark.png`;
     link.href = item.resultUrl;
     link.click();
+    trackTool("Tool Download", context, "single");
   };
 
+  const [zipError, setZipError] = useState(false);
   const [zipping, setZipping] = useState(false);
 
   const handleDownloadAll = async () => {
     const doneItems = items.filter((i) => i.status === "done" && i.resultUrl);
     if (doneItems.length === 0) return;
 
+    setZipError(false);
     setZipping(true);
     try {
       const JSZip = (await import("jszip")).default;
@@ -204,7 +219,11 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
       link.download = "watermark-removed.zip";
       link.href = URL.createObjectURL(zipBlob);
       link.click();
-      URL.revokeObjectURL(link.href);
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      trackTool("Tool Download", context, "zip");
+    } catch {
+      setZipError(true);
+      trackTool("Tool Error", context, "download_failed");
     } finally {
       setZipping(false);
     }
@@ -228,6 +247,7 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
       if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
     });
     setItems([]);
+    setZipError(false);
     setExpandedId(null);
   };
 
@@ -237,6 +257,7 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
 
   return (
     <div className="space-y-4">
+      {zipError && <p role="alert" className="text-sm text-destructive">ZIP download failed. Download the images individually.</p>}
       {/* Drop zone */}
       <div
         onClick={() => fileInputRef.current?.click()}
@@ -375,6 +396,7 @@ export default function GeminiWatermarkRemover({ t }: GeminiWatermarkRemoverProp
                       variant="ghost"
                       size="sm"
                       className="h-7 px-2"
+                      aria-label={common.download}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDownload(item);

@@ -4,6 +4,9 @@ import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import CopyButton from "./CopyButton";
+import { trackTool } from "@/lib/analytics";
+
+const context = { tool: "uuid-generator", mode: "generate" } as const;
 
 interface UuidGeneratorProps {
   t: Record<string, unknown>;
@@ -23,6 +26,8 @@ export default function UuidGenerator({ t }: UuidGeneratorProps) {
   const [hyphens, setHyphens] = useState(true);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
+  const [error, setError] = useState("");
+
   const quantityOptions = QUANTITIES.map((q) => ({
     label: String(q),
     value: q,
@@ -39,18 +44,34 @@ export default function UuidGenerator({ t }: UuidGeneratorProps) {
   ];
 
   const generateUuids = useCallback(() => {
-    const generated: string[] = [];
-    for (let i = 0; i < quantity; i++) {
-      let uuid = crypto.randomUUID();
-      if (!hyphens) uuid = uuid.replace(/-/g, "");
-      if (uppercase) uuid = uuid.toUpperCase();
-      generated.push(uuid);
+    setError("");
+    setCopiedIndex(null);
+    trackTool("Tool Start", context);
+    try {
+      const generated = Array.from({ length: quantity }, () => {
+        let uuid: string = crypto.randomUUID();
+        if (!hyphens) uuid = uuid.replace(/-/g, "");
+        return uppercase ? uuid.toUpperCase() : uuid;
+      });
+      setUuids(generated);
+      trackTool("Tool Complete", context, quantity === 1 ? "single" : "all");
+    } catch {
+      setUuids([]);
+      setError("Could not generate UUIDs. Try a browser with randomUUID support.");
+      trackTool("Tool Error", context, "failed");
     }
-    setUuids(generated);
   }, [quantity, uppercase, hyphens]);
 
   const copyOne = useCallback(async (uuid: string, index: number) => {
-    await navigator.clipboard.writeText(uuid);
+    setError("");
+    try {
+      await navigator.clipboard.writeText(uuid);
+      trackTool("Tool Copy", context, "single");
+    } catch {
+      trackTool("Tool Error", context, "copy_failed");
+      setError("Clipboard unavailable. Select and copy the UUID manually.");
+      return;
+    }
     setCopiedIndex(index);
     setTimeout(() => setCopiedIndex(null), 1500);
   }, []);
@@ -93,6 +114,8 @@ export default function UuidGenerator({ t }: UuidGeneratorProps) {
         </div>
       </div>
 
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
       {/* Results */}
       {uuids.length > 0 && (
         <div className="space-y-3">
@@ -101,6 +124,8 @@ export default function UuidGenerator({ t }: UuidGeneratorProps) {
               {uuids.length} UUID{uuids.length > 1 ? "s" : ""}
             </span>
             <CopyButton
+              context={context}
+              kind="all"
               text={uuids.join("\n")}
               copyLabel={toolT.copyAll}
               copiedLabel={common.copied}
@@ -108,16 +133,17 @@ export default function UuidGenerator({ t }: UuidGeneratorProps) {
           </div>
           <div className="border border-border rounded-lg divide-y divide-border">
             {uuids.map((uuid, i) => (
-              <div
+              <button
+                type="button"
                 key={i}
-                className="flex items-center justify-between px-4 py-2.5 hover:bg-muted/50 transition-colors cursor-pointer group"
+                className="flex items-center w-full text-left gap-2 justify-between px-3 py-3 hover:bg-muted/50 transition-colors cursor-pointer"
                 onClick={() => copyOne(uuid, i)}
               >
-                <code className="font-mono text-sm">{uuid}</code>
-                <span className="text-xs text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                <code className="font-mono text-xs sm:text-sm select-all break-all">{uuid}</code>
+                <span className="text-xs shrink-0 text-muted-foreground">
                   {copiedIndex === i ? common.copied : common.copy}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
         </div>

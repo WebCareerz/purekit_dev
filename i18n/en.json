@@ -78,7 +78,7 @@
       },
       {
         "heading": "Privacy-Friendly Analytics",
-        "content": "PureKit uses two privacy-respecting analytics services: Cloudflare Web Analytics and a self-hosted instance of Plausible Analytics. Neither uses cookies or tracks individual users. Cloudflare Web Analytics provides basic aggregate statistics (page views, referrers) without collecting personally identifiable information, and is GDPR and CCPA compliant. Plausible does not store IP addresses or raw User-Agent strings: they are combined with a salt that is rotated and deleted every 24 hours to count unique visitors per day, and are used to work out the browser, operating system, device type and approximate location (country, region, city). It does not track people across devices, websites or apps. We only see aggregate statistics such as page views, referrers, countries and counts of website checks by outcome."
+        "content": "PureKit uses two privacy-respecting analytics services: Cloudflare Web Analytics and a self-hosted instance of Plausible Analytics. Neither uses cookies or tracks individual users. Cloudflare Web Analytics provides basic aggregate statistics (page views, referrers) without collecting personally identifiable information, and is GDPR and CCPA compliant. Plausible does not store IP addresses or raw User-Agent strings: they are combined with a salt that is rotated and deleted every 24 hours to count unique visitors per day, and are used to work out the browser, operating system, device type and approximate location (country, region, city). It does not track people across devices, websites or apps. We see aggregate statistics such as page views, referrers, tool selections, search outcomes, checks, errors, copies and download starts. Tool events exclude search text, checked addresses, tokens, code, file names and file contents."
       },
       {
         "heading": "No Cookies or Personal Tracking",
@@ -180,14 +180,27 @@
   },
   "home": {
     "title": "Free Browser-Based Developer Tools",
-    "subtitle": "Privacy-first tools that run entirely in your browser. No uploads, no tracking, no signup required.",
-    "badge": "Your data never leaves your device",
+    "subtitle": "Most tools run locally. Website checks and DNS tests make network requests.",
+    "badge": "No signup required",
     "allTools": "All Tools",
+    "moreTools": "More tools",
+    "clearSearch": "Clear search",
+    "results": "Search results",
+    "descriptions": {
+      "dns-speed-test": "Find the fastest DNS server for your network.",
+      "php-version-checker": "Check a website, a PHP release or your code.",
+      "gzip-compress-decompress": "Compress a file or open a .gz archive.",
+      "jwt-decoder": "Inspect a JWT or a Bearer token locally.",
+      "json-diff": "See what changed between JSON values.",
+      "uuid-generator": "Generate and copy up to 50 UUIDs at once.",
+      "html-viewer": "Edit HTML and preview it as you type.",
+      "gemini-watermark-remover": "Remove the corner logo from Gemini images.",
+      "php2shell-checker": "Check a PHP version for PHP2Shell exposure."
+    },
     "searchPlaceholder": "Search tools...",
     "noResults": "No tools found. Try a different search term.",
     "searchHint": "Quick search",
-    "mostPopular": "Most Popular Tools",
-    "mostPopularSubtitle": "Our most-used privacy-first developer tools"
+    "mostPopular": "Popular tools"
   },
   "tools": {
     "uuid-generator": {
@@ -276,6 +289,9 @@
       "signature": "Signature",
       "algorithm": "Algorithm",
       "type": "Type",
+      "decodeNote": "Decoded locally. The signature has not been verified.",
+      "active": "Not expired",
+      "notBefore": "Not before (nbf)",
       "issued": "Issued (iat)",
       "expires": "Expires (exp)",
       "subject": "Subject (sub)",
@@ -283,9 +299,9 @@
       "audience": "Audience (aud)",
       "expired": "Expired",
       "valid": "Valid",
-      "invalidFormat": "Invalid JWT format. Please paste a valid JWT token.",
+      "invalidFormat": "Could not decode this JWT. Paste a three-part token or a Bearer header.",
       "emptyInput": "Please paste a JWT token to decode.",
-      "pasteToken": "Paste JWT token here...",
+      "pasteToken": "Paste a JWT or Authorization: Bearer <token>",
       "characters": "characters",
       "understanding": {
         "title": "Understanding JWT Structure",
@@ -394,6 +410,12 @@
       ],
       "compress": "Compress",
       "decompress": "Decompress",
+      "chooseFile": "Choose a file",
+      "working": "Processing…",
+      "binaryPreview": "Binary output. Download the file to keep its original bytes.",
+      "largePreview": "Preview is limited to 1 MiB. Download the full result.",
+      "emptyPreview": "The restored file is empty.",
+      "downloadError": "Could not start the download. Please try again.",
       "compressBtn": "Compress to GZIP",
       "decompressBtn": "Decompress GZIP",
       "downloadGz": "Download .gz",
@@ -527,6 +549,7 @@
       "differences": "Differences",
       "noDifferences": "No differences found",
       "invalidJson": "Invalid JSON format",
+      "compareFailed": "Could not compare these inputs. Try reducing the nesting depth.",
       "jsonPlaceholder": "Paste JSON here...",
       "features": {
         "title": "Key Features",
@@ -687,7 +710,7 @@
     },
     "php-version-checker": {
       "name": "PHP Version Checker",
-      "shortDescription": "Check which PHP version a website runs, whether a PHP version is still supported and when it reaches end of life, or the minimum PHP version your code needs.",
+      "shortDescription": "Check a website’s PHP version, look up support dates or test code compatibility.",
       "metaTitle": "PHP Version Checker - Check Any Website's PHP Version & EOL | PureKit",
       "metaDescription": "Free PHP version checker: enter a website to see the PHP version it runs, check whether any PHP version is still supported and its end-of-life date, or find the minimum PHP version your code needs.",
       "keywords": [
@@ -704,7 +727,7 @@
       "tabVersion": "Version",
       "tabCode": "Code compatibility",
       "versionLabel": "PHP version",
-      "versionPlaceholder": "e.g. 8.1.2, or paste php -v output or an X-Powered-By header",
+      "versionPlaceholder": "Paste a version number or php -v output",
       "quickPick": "Quick pick:",
       "versionEmpty": "Enter a PHP version or pick one above to see its support status.",
       "invalidVersion": "No PHP version found. Enter something like 8.3 or 7.4.33.",
@@ -871,19 +894,19 @@
       "tabWebsite": "Website",
       "siteLabel": "Website address",
       "sitePlaceholder": "example.com",
-      "siteCheck": "Check",
+      "siteCheck": "Check website",
       "siteCheckingButton": "Checking…",
       "siteChecking": "Requesting the site…",
-      "siteEmpty": "Enter a website to see which PHP version it reports.",
+      "useVersion": "Enter a version or paste php -v output",
       "sitePrivacy": "The address is sent to PureKit's server, which requests that site's homepage (and /wp-json/ for WordPress sites) and reads the response headers. The address isn't stored.",
-      "siteHiddenDetail": "Many servers hide it on purpose (the expose_php setting, or a proxy or CDN removing the header), so this says nothing about whether the site is up to date. To see the version, run php -v on the server, check your hosting control panel, or in WordPress go to Tools → Site Health → Info → Server.",
+      "siteHiddenDetail": "Look in your hosting panel, run php -v on your server, or open WordPress → Tools → Site Health → Info → Server.",
       "p2sPatched": "Includes the fixes for CVE-2026-109618 and CVE-2026-109619 (fixed in {fixed}).",
       "p2sAffected": "Affected by CVE-2026-109618 and CVE-2026-109619. Update to {fixed} or later.",
       "p2sNeedsPatch": "Affected unless you're on {fixed} or later. Enter the full version number to check.",
       "p2sUnsupported": "No fixed release exists for this branch, so treat it as vulnerable.",
       "p2sLearnMore": "About PHP2Shell",
-      "bannerText": "PHP2Shell: two critical PHP remote code execution flaws were patched on 21 October 2026.",
-      "bannerLink": "Check if your site is affected",
+      "bannerText": "Checking a PHP installation for PHP2Shell?",
+      "bannerLink": "Open PHP2Shell Checker",
       "signalPoweredBy": "an X-Powered-By: PHP header",
       "signalPhpsessid": "a PHPSESSID session cookie",
       "signalLaravel": "a Laravel session cookie",
@@ -893,7 +916,7 @@
       "siteFound": "{host} reports PHP {version} in its {header} header.",
       "siteHidden": "{host} doesn't reveal its PHP version",
       "siteSignals": "Signs that it runs PHP: {signals}.",
-      "siteNoSignals": "We found no sign that it runs PHP. It may use another language, or simply hide it.",
+      "siteNoSignals": "We couldn't confirm whether this site uses PHP.",
       "siteErrorInvalid": "Enter a website address, like example.com.",
       "siteErrorBlocked": "That address can't be checked. Enter a public website on the standard web ports.",
       "siteErrorTimeout": "The site took too long to respond. Try again in a moment.",
@@ -901,7 +924,7 @@
       "siteErrorRedirects": "The site redirected too many times. Enter the final address directly.",
       "siteErrorUnavailable": "The website check isn't available right now. You can still check a version number.",
       "siteBlocked": "{host} blocked the check (HTTP {status})",
-      "siteBlockedDetail": "Its security protection, such as a bot challenge or firewall, stopped our request, so we couldn't see its response headers. This doesn't mean the site hides its PHP version. To see the version, run php -v on the server, check your hosting control panel, or in WordPress go to Tools → Site Health → Info → Server."
+      "siteBlockedDetail": "The site blocked the request. If you manage it, look in your hosting panel or run php -v on the server."
     },
     "php2shell-checker": {
       "name": "PHP2Shell Checker",

@@ -1,5 +1,6 @@
 // Client for the /api/php-version Pages Function (functions/api/php-version.ts).
 
+import { trackEvent, trackTool } from "./analytics";
 import { parsePhpVersion } from "./php-versions";
 import { php2shellVerdict } from "./php2shell";
 
@@ -66,6 +67,19 @@ export function siteCheckEventProps(
     php2shell: php2shellVerdict(parsed).kind,
     source: result.versionUrl?.endsWith("/wp-json/") ? "wp-json" : "homepage",
   };
+}
+
+// Keep the original denominator, including sites that do not publish a version.
+// Only an actual version counts as completing a website lookup.
+export async function runWebsiteCheck(tool: "php-version-checker" | "php2shell-checker", url: string) {
+  const context = { tool, mode: "website" } as const;
+  trackTool("Tool Start", context);
+  const result = await checkSite(url);
+  const props = siteCheckEventProps(tool, result);
+  trackEvent("Site Check", props);
+  if (props.result === "found") trackTool("Tool Complete", context, "found");
+  if (!result.ok) trackTool("Tool Error", context, result.error === "invalid_url" ? "invalid" : "failed");
+  return result;
 }
 
 // "example.com", "https://example.com/blog" — but not "8.1.2" or "php -v" output.
