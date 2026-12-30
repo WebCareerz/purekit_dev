@@ -15,7 +15,7 @@ import {
 
 export type DnsLabels = Omit<
   (typeof import("@/i18n/en.json"))["tools"]["dns-speed-test"],
-  "metaTitle" | "metaDescription" | "keywords"
+  "metaTitle" | "metaDescription" | "keywords" | "features" | "howToUse" | "understanding"
 >;
 export type DnsRun = {
   status: "running" | "stopped" | "complete" | "error";
@@ -31,18 +31,20 @@ export function fill(template: string, vars: Record<string, string | number>): s
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? `{${key}}`));
 }
 
-function DnsCopy({
+export function DnsCopy({
   value,
   kind,
   label,
   labels,
   language,
   placement,
-}: TextProps & {
+}: {
+  labels: Pick<DnsLabels, "copied" | "copyError">;
+  language: Language;
   value: string;
   kind: CopyKind;
   label: string;
-  placement: "winner" | "details" | "export";
+  placement: "winner" | "details" | "export" | "guide";
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -61,7 +63,7 @@ function DnsCopy({
     }
   }
 
-  const isHost = kind === "android_hostname";
+  const isHost = kind === "android_hostname" && placement !== "guide";
   return (
     <div className={isHost ? "w-full space-y-2" : "min-w-0 max-w-full"}>
       {isHost && (

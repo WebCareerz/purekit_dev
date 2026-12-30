@@ -41,7 +41,10 @@ type DnsDictionary = {
   tools: { "dns-speed-test": DnsLabels };
 };
 
-export default function DnsSpeedTest({ t }: { t: DnsDictionary }) {
+export default function DnsSpeedTest({ t, children }: {
+  t: DnsDictionary;
+  children: React.ReactNode;
+}) {
   const language = dnsLocale(usePathname()) ?? defaultLocale;
   const ar = language === "ar";
   const dict = ar ? arabic : t;
@@ -50,6 +53,7 @@ export default function DnsSpeedTest({ t }: { t: DnsDictionary }) {
     <div dir={ar ? "rtl" : "ltr"} lang={language}>
       <ToolPageLayout lang={language} toolSlug="dns-speed-test" t={dict}>
         <Benchmark toolT={dict.tools["dns-speed-test"]} language={language} />
+        {children}
       </ToolPageLayout>
     </div>
   );
@@ -258,7 +262,7 @@ function Benchmark({ toolT, language }: { toolT: DnsLabels; language: Locale }) 
   ];
 
   return (
-    <div className="space-y-5">
+    <div id="dns-test" className="space-y-5 scroll-mt-20">
       <div className="rounded-xl border bg-muted/30 p-3 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2 sm:gap-4">
           <Button
@@ -529,6 +533,15 @@ function Benchmark({ toolT, language }: { toolT: DnsLabels; language: Locale }) 
           </p>
         )}
       </div>
+
+      {language === "ar" && !run && (
+        <nav aria-label="دليل اختيار DNS" className="flex flex-wrap items-center gap-x-4 text-sm font-medium underline underline-offset-4 decoration-muted-foreground/50">
+          <a className="py-2" href="#dns-comparison">مقارنة الخوادم</a>
+          <a className="py-2" href="#android-dns">إعداد أندرويد</a>
+          <a className="py-2" href="#router-dns">الراوتر</a>
+          <a className="py-2" href="#gaming-dns">الألعاب</a>
+        </nav>
+      )}
 
       {isRunning && run && (
         <div className="space-y-2" role="status">
