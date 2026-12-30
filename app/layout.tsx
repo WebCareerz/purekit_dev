@@ -1,10 +1,9 @@
 import Script from "next/script";
 import "./globals.css";
-import { defaultLocale, getDictionary } from "@/lib/i18n";
+import { defaultLocale, getDictionary, toolSummaries } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/seo";
 import { ANALYTICS_INIT, ANALYTICS_SCRIPT_SRC } from "@/lib/analytics";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
+import SiteDocument from "@/components/layout/SiteDocument";
 
 const lang = defaultLocale;
 
@@ -26,17 +25,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const t = await getDictionary(lang);
-
+  const { nav, home, footer, tools } = await getDictionary(lang);
   return (
-    <html lang={lang}>
-      <body className="font-sans antialiased min-h-screen flex flex-col bg-background text-foreground">
-        <Header lang={lang} t={t} />
-        <main className="flex-1">{children}</main>
-        <Footer lang={lang} t={t} />
-      </body>
+    <SiteDocument english={{ nav, home, footer, tools: toolSummaries(tools) }}>
+      {children}
       <Script src={ANALYTICS_SCRIPT_SRC} />
       <Script id="site-init">{ANALYTICS_INIT}</Script>
-    </html>
+    </SiteDocument>
   );
 }

@@ -1,0 +1,42 @@
+{
+  "nav": {
+    "home": "كل الأدوات",
+    "more": "المزيد",
+    "categories": {
+      "formatters": "أدوات التنسيق",
+      "encodersDecoders": "الترميز وفك الترميز",
+      "generators": "أدوات التوليد",
+      "textTools": "أدوات النصوص",
+      "imageTools": "أدوات الصور",
+      "networkTools": "أدوات الشبكة"
+    }
+  },
+  "home": {
+    "searchPlaceholder": "ابحث عن أداة",
+    "searchHint": "بحث سريع",
+    "noResults": "لم نعثر على أدوات مطابقة"
+  },
+  "tools": {
+    "dns-speed-test": { "name": "اختبار سرعة DNS" },
+    "html-viewer": { "name": "عارض HTML" },
+    "jwt-decoder": { "name": "فك ترميز JWT" },
+    "gzip-compress-decompress": { "name": "ضغط وفك ضغط Gzip" },
+    "uuid-generator": { "name": "مولّد UUID" },
+    "json-diff": { "name": "مقارنة ملفات JSON" },
+    "php-version-checker": { "name": "معرفة إصدار PHP" },
+    "php2shell-checker": { "name": "فحص PHP2Shell" },
+    "gemini-watermark-remover": { "name": "إزالة العلامة المائية من صور Gemini" }
+  },
+  "footer": {
+    "privacyTitle": "خصوصيتك",
+    "privacyText": "تُعالَج الملفات والنصوص في متصفحك. تتصل أدوات فحص المواقع واختبار DNS بالشبكة عند تشغيلها.",
+    "howItWorks": "كيف تعمل الأدوات؟",
+    "howItWorksText": "يستخدم PureKit متصفحك للمعالجة المحلية. توضّح سياسة الخصوصية البيانات التي ترسلها أدوات الشبكة والجهات التي تستقبلها.",
+    "linksTitle": "روابط مفيدة",
+    "privacyPolicy": "سياسة الخصوصية",
+    "termsOfService": "شروط الاستخدام",
+    "contact": "اتصل بنا",
+    "copyright": "© {year} PureKit. أدوات مجانية ومفتوحة المصدر للمطوّرين.",
+    "tagline": "ملفاتك تبقى على جهازك."
+  }
+}

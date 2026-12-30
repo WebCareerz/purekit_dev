@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Globe,
   Play,
@@ -19,7 +20,7 @@ import ToolPageLayout from "./ToolPageLayout";
 import DnsResults, { fill, type DnsLabels, type DnsRun } from "./DnsResults";
 import arabic from "@/i18n/dns/ar.json";
 import { trackEvent } from "@/lib/analytics";
-import { useDnsLanguage, type DnsLanguage } from "@/lib/dns-language";
+import { defaultLocale, dnsLocale, type Locale } from "@/lib/i18n";
 import {
   DNS_PROVIDERS,
   benchmarkResolver,
@@ -35,23 +36,26 @@ import {
 
 const QUERY_COUNT_OPTIONS = [5, 10, 20] as const;
 
-// Keep the canonical URL and English static export. The language control
-// switches the entire tool in place, including an active test and its results.
-export default function DnsSpeedTest({ t }: { t: typeof import("@/i18n/en.json") }) {
-  const language = useDnsLanguage();
+type DnsDictionary = {
+  common: Record<string, string>;
+  tools: { "dns-speed-test": DnsLabels };
+};
+
+export default function DnsSpeedTest({ t }: { t: DnsDictionary }) {
+  const language = dnsLocale(usePathname()) ?? defaultLocale;
   const ar = language === "ar";
   const dict = ar ? arabic : t;
 
   return (
     <div dir={ar ? "rtl" : "ltr"} lang={language}>
-      <ToolPageLayout lang="en" toolSlug="dns-speed-test" t={dict}>
+      <ToolPageLayout lang={language} toolSlug="dns-speed-test" t={dict}>
         <Benchmark toolT={dict.tools["dns-speed-test"]} language={language} />
       </ToolPageLayout>
     </div>
   );
 }
 
-function Benchmark({ toolT, language }: { toolT: DnsLabels; language: DnsLanguage }) {
+function Benchmark({ toolT, language }: { toolT: DnsLabels; language: Locale }) {
   const [customProviders, setCustomProviders] = useState<DnsProvider[]>([]);
   const allProviders = useMemo(() => [...DNS_PROVIDERS, ...customProviders], [customProviders]);
 

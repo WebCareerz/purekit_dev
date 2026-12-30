@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
-import { defaultLocale, localePath, locales, ogLocales, type Locale } from "./i18n";
+import { defaultLocale, localePath, localesForPath, ogLocales, type Locale } from "./i18n";
 
 export const SITE_URL = "https://www.purekit.dev";
+
+export function alternateUrls(path: string) {
+  return {
+    ...Object.fromEntries(
+      localesForPath(path).map((locale) => [locale, SITE_URL + localePath(locale, path)])
+    ),
+    "x-default": SITE_URL + localePath(defaultLocale, path),
+  };
+}
 
 interface SEOParams {
   title: string;
@@ -27,12 +36,7 @@ export function generateSEO({
     keywords,
     alternates: {
       canonical: url,
-      languages: {
-        ...Object.fromEntries(
-          locales.map((l) => [l, `${SITE_URL}${localePath(l, path)}`])
-        ),
-        "x-default": `${SITE_URL}${localePath(defaultLocale, path)}`,
-      },
+      languages: alternateUrls(path),
     },
     openGraph: {
       title,
@@ -40,13 +44,14 @@ export function generateSEO({
       url,
       siteName: "PureKit",
       locale: ogLocales[lang],
+      alternateLocale: localesForPath(path).filter((l) => l !== lang).map((l) => ogLocales[l]),
       type: "website",
       images: [
         {
           url: `${SITE_URL}/og-image.png`,
           width: 1200,
           height: 630,
-          alt: "PureKit - Developer Tools",
+          alt: lang === "ar" ? "PureKit - أدوات المطوّرين" : "PureKit - Developer Tools",
         },
       ],
     },
@@ -63,12 +68,14 @@ interface WebAppSchemaParams {
   name: string;
   description: string;
   url: string;
+  lang?: Locale;
 }
 
 export function generateWebApplicationSchema({
   name,
   description,
   url,
+  lang = defaultLocale,
 }: WebAppSchemaParams) {
   return {
     "@context": "https://schema.org",
@@ -76,19 +83,24 @@ export function generateWebApplicationSchema({
     name,
     description,
     url,
+    inLanguage: lang,
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Any",
     isAccessibleForFree: true,
-    browserRequirements: "Requires JavaScript",
+    browserRequirements: lang === "ar" ? "يتطلب JavaScript" : "Requires JavaScript",
   };
 }
 
 export function generateFAQSchema(
-  faq: { question: string; answer: string }[]
+  faq: { question: string; answer: string }[],
+  lang: Locale = defaultLocale,
+  url?: string
 ) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
+    inLanguage: lang,
+    url,
     mainEntity: faq.map((item) => ({
       "@type": "Question",
       name: item.question,

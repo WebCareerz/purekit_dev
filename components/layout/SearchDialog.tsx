@@ -48,12 +48,18 @@ export default function SearchDialog({
     });
   }, [query, allTools, toolsT]);
 
+  const toggleSearch = useCallback(() => {
+    setQuery("");
+    setSelectedIndex(0);
+    setOpen((prev) => !prev);
+  }, []);
+
   // Cmd+K to open
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        toggleSearch();
       }
       if (e.key === "Escape") {
         setOpen(false);
@@ -61,21 +67,14 @@ export default function SearchDialog({
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [toggleSearch]);
 
   // Focus input when opened
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
+    if (!open) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
   }, [open]);
-
-  // Reset selected index on query change
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
 
   const navigate = useCallback(
     (slug: string) => {
@@ -110,7 +109,7 @@ export default function SearchDialog({
     <>
       {/* Trigger button */}
       <button
-        onClick={() => setOpen(true)}
+        onClick={toggleSearch}
         className="hidden sm:flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted transition-colors"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
@@ -118,16 +117,16 @@ export default function SearchDialog({
           <path d="m21 21-4.3-4.3" />
         </svg>
         <span>{searchHint}</span>
-        <kbd className="ml-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+        <kbd dir="ltr" className="ms-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
           ⌘K
         </kbd>
       </button>
 
       {/* Mobile search icon */}
       <button
-        onClick={() => setOpen(true)}
+        onClick={toggleSearch}
         className="sm:hidden p-2 text-muted-foreground hover:text-foreground"
-        aria-label="Search"
+        aria-label={lang === "ar" ? "بحث" : "Search"}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
           <circle cx="11" cy="11" r="8" />
@@ -156,7 +155,10 @@ export default function SearchDialog({
                   ref={inputRef}
                   type="text"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setSelectedIndex(0);
+                  }}
                   onKeyDown={handleKeyDown}
                   placeholder={searchPlaceholder}
                   className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
@@ -180,7 +182,7 @@ export default function SearchDialog({
                         key={slug}
                         onClick={() => navigate(slug)}
                         onMouseEnter={() => setSelectedIndex(index)}
-                        className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors ${
+                        className={`flex w-full items-center gap-3 px-4 py-2.5 text-start text-sm transition-colors ${
                           index === selectedIndex
                             ? "bg-accent text-accent-foreground"
                             : "text-foreground hover:bg-accent/50"

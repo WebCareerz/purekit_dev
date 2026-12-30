@@ -33,14 +33,16 @@ export default function ToolPageLayout({
   const faq = toolT.faq as { question: string; answer: string }[];
 
   const relatedTools = getRelatedTools(toolSlug);
+  const url = `${SITE_URL}${localePath(lang, `/${toolSlug}/`)}`;
 
   const webAppSchema = generateWebApplicationSchema({
     name,
     description: shortDescription,
-    url: `${SITE_URL}${localePath(lang, `/${toolSlug}/`)}`,
+    url,
+    lang,
   });
 
-  const faqSchema = faq?.length ? generateFAQSchema(faq) : null;
+  const faqSchema = faq?.length ? generateFAQSchema(faq, lang, url) : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">

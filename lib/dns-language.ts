@@ -1,46 +1,44 @@
-"use client";
-
-import { useSyncExternalStore } from "react";
-
-export type DnsLanguage = "en" | "ar";
-
 const LANGUAGE_KEY = "purekit.dns.language";
-const listeners = new Set<() => void>();
-let inMemoryLanguage: DnsLanguage | undefined;
 
-function preferredLanguage(): DnsLanguage {
-  if (inMemoryLanguage) return inMemoryLanguage;
-  try {
-    const saved = localStorage.getItem(LANGUAGE_KEY);
-    if (saved === "ar" || saved === "en") return saved;
-  } catch {
-    /* Storage may be disabled. */
-  }
-  return /^ar(-|$)/i.test(navigator.language) ? "ar" : "en";
-}
-
-function subscribe(update: () => void) {
-  listeners.add(update);
-  window.addEventListener("languagechange", update);
-  window.addEventListener("storage", update);
-  return () => {
-    listeners.delete(update);
-    window.removeEventListener("languagechange", update);
-    window.removeEventListener("storage", update);
-  };
-}
-
-export function setDnsLanguage(language: DnsLanguage) {
+export function rememberDnsLanguage(language: "en" | "ar") {
   try {
     localStorage.setItem(LANGUAGE_KEY, language);
-    inMemoryLanguage = undefined;
   } catch {
-    inMemoryLanguage = language;
+    // The URL still records the choice if storage is blocked.
   }
-  // The storage event only fires in other tabs.
-  listeners.forEach((update) => update());
 }
 
-export function useDnsLanguage() {
-  return useSyncExternalStore(subscribe, preferredLanguage, (): DnsLanguage => "en");
+export function preferArabicOnLegacyEntry(
+  saved: string | null,
+  referrer: string,
+  origin: string,
+  browserLanguage: string
+): boolean {
+  if (saved === "en") return false;
+  if (!referrer) return saved === "ar";
+  try {
+    const source = new URL(referrer);
+    if (source.origin === origin) return false;
+    return saved === "ar" || source.hostname === "munir4tech.blogspot.com"
+      || /^ar(-|$)/i.test(browserLanguage);
+  } catch {
+    return false;
+  }
+}
+
+export function isLegacyArabicVisit() {
+  // A client-side navigation still has the original document's referrer.
+  // Only consider new document entries, never reloads or history traversal.
+  const [entry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  if (!entry || entry.type !== "navigate" || new URL(entry.name).pathname !== location.pathname) {
+    return false;
+  }
+
+  let saved = null;
+  try {
+    saved = localStorage.getItem(LANGUAGE_KEY);
+  } catch {
+    // Private browsers can still use the original referring link.
+  }
+  return preferArabicOnLegacyEntry(saved, document.referrer, location.origin, navigator.language);
 }

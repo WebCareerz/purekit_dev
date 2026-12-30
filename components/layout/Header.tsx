@@ -3,10 +3,9 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Languages } from "lucide-react";
 import { categories } from "@/lib/tools";
-import { setDnsLanguage, useDnsLanguage } from "@/lib/dns-language";
-import { localeNames, localePath, type Locale } from "@/lib/i18n";
+import { dnsLocale, localeNames, localePath, type Locale } from "@/lib/i18n";
+import DnsLanguageSwitch from "./DnsLanguageSwitch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import SearchDialog from "./SearchDialog";
@@ -16,28 +15,11 @@ interface HeaderProps {
   t: Record<string, unknown>;
 }
 
-function DnsLanguageSwitch() {
-  const target = useDnsLanguage() === "ar" ? "en" : "ar";
-  return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      className="h-10 rounded-full text-xs sm:h-8"
-      lang={target}
-      onClick={() => setDnsLanguage(target)}
-    >
-      <Languages aria-hidden />
-      {target === "en" ? "English" : "العربية"}
-    </Button>
-  );
-}
-
 export default function Header({ lang, t }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const pathname = usePathname();
-  const isDnsPage = pathname === "/dns-speed-test/" || pathname === "/dns-speed-test";
+  const isDnsPage = !!dnsLocale(pathname);
   // Leave room for the language switch on tablets.
   const mobileMenuClass = isDnsPage ? "lg:hidden" : "md:hidden";
   const nav = t.nav as Record<string, unknown>;
@@ -80,6 +62,7 @@ export default function Header({ lang, t }: HeaderProps) {
         <div className="flex h-14 items-center justify-between gap-4">
           {/* Logo */}
           <Link
+            dir="ltr"
             href={localePath(lang, "/")}
             className="flex items-center gap-2 font-semibold text-lg shrink-0"
           >
@@ -135,7 +118,7 @@ export default function Header({ lang, t }: HeaderProps) {
                   </button>
 
                   {isOpen && (
-                    <div className="absolute top-full left-0 mt-1 z-50 min-w-[200px] rounded-lg border border-border bg-background shadow-lg py-1">
+                    <div className="absolute top-full start-0 mt-1 z-50 min-w-[200px] rounded-lg border border-border bg-background shadow-lg py-1">
                       {category.tools.map((toolSlug) => {
                         const toolT = toolsT[toolSlug];
                         const isToolActive = pathname.includes(toolSlug);
@@ -187,7 +170,7 @@ export default function Header({ lang, t }: HeaderProps) {
               </button>
 
               {openDropdown === "_more" && (
-                <div className="absolute top-full right-0 mt-1 z-50 w-[480px] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-background shadow-lg p-3">
+                <div className="absolute top-full end-0 mt-1 z-50 w-[480px] max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-background shadow-lg p-3">
                   <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                     {moreCategories.map((category) => (
                       <div key={category.key}>
@@ -234,7 +217,7 @@ export default function Header({ lang, t }: HeaderProps) {
             />
 
             {isDnsPage ? (
-              <DnsLanguageSwitch />
+              <DnsLanguageSwitch lang={lang} />
             ) : (
               <Badge variant="secondary" className="text-xs hidden sm:inline-flex">
                 {localeNames[lang]}
@@ -247,7 +230,8 @@ export default function Header({ lang, t }: HeaderProps) {
               size="icon"
               className={mobileMenuClass}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label={lang === "ar" ? "القائمة" : "Toggle menu"}
+              aria-expanded={mobileMenuOpen}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -297,7 +281,7 @@ export default function Header({ lang, t }: HeaderProps) {
                     <Link
                       key={toolSlug}
                       href={localePath(lang, `/${toolSlug}/`)}
-                      className={`block px-3 py-2 text-sm rounded-md hover:bg-accent ml-2 ${
+                      className={`block px-3 py-2 text-sm rounded-md hover:bg-accent ms-2 ${
                         pathname.includes(toolSlug)
                           ? "bg-accent font-medium"
                           : ""
